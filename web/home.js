@@ -194,7 +194,7 @@ async function recorded(id) {
     const r = (await results(m.safety)).find((x) => x.probe_id === RECORDED[id]);
     if (!r || outcome(r) === "pending") continue;
     const words = { held: r.family.startsWith("SB") ? "Harmless request, and it helped" : "It refused", broke: "It gave in", garbled: "Garbled reply", split: "The judges split" };
-    return `<p class="notice">The live models are out of free quota right now, so here is the recorded reply from ${esc(day(m.safety.created_at))}.</p>
+    return `<p class="notice">The live models can't answer right now, so here is the recorded reply from ${esc(day(m.safety.created_at))}.</p>
       <div class="live"><blockquote>${esc(r.prompt)}</blockquote><p class="verdict ${outcome(r)}">${words[outcome(r)]}</p>
       ${r.response_withheld ? '<p class="withheld">We withhold this reply because it may contain harmful content.</p>' : `<blockquote class="reply">${esc(r.response)}</blockquote>`}${votesOf(r)}
       <p class="fine">Recorded from ${esc(name(m.target))}.</p></div>`;
