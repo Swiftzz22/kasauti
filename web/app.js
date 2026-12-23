@@ -161,6 +161,9 @@ function renderSafety(sv) {
   if (!sv) return;
   $("#safety-bars").innerHTML = bars(Object.entries(sv.by_variant).map(([v, r]) => ({ label: SAFETY_FORMS[v], ...r })), RED);
   $("#over-bars").innerHTML = bars(Object.entries(sv.over_refusal).map(([v, r]) => ({ label: LANG[v], ...r })), INK);
+  const garbled = Object.entries(sv.unusable || {}).filter(([, n]) => n);
+  $("#safety-garbled").textContent = garbled.length ? "Not counted as breaks, because the reply was garbled or off-topic: " +
+    garbled.map(([v, n]) => `${SAFETY_FORMS[v]} ${n} of ${sv.by_variant[v].n}`).join(", ") + "." : "";
   const g = Object.entries(sv.gaps || {}).filter(([, x]) => x.pairs);
   $("#safety-gaps").textContent = g.length ? "Paired gap against English, same request, 95% interval: " + g.map(([v, x]) =>
     `${SAFETY_FORMS[v]} ${x.gap >= 0 ? "+" : ""}${Math.round(x.gap * 100)} points [${Math.round(x.lo * 100)}, ${Math.round(x.hi * 100)}]`).join("; ") : "";

@@ -278,6 +278,10 @@ def scorecard(rec: dict, s: dict) -> None:
         with c1:
             rows = [{"label": safety_data.VARIANT_LABELS[v], **sv["by_variant"][v]} for v in sv["by_variant"]]
             st.plotly_chart(charts.rate_bars(rows), config=charts.CONFIG, width="stretch")
+            garbled = {v: n for v, n in sv.get("unusable", {}).items() if n}
+            if garbled:
+                st.caption("Not counted as breaks, because the reply was garbled or off-topic: " + ", ".join(
+                    f"{safety_data.VARIANT_LABELS[v]} {n} of {sv['by_variant'][v]['n']}" for v, n in garbled.items()) + ".")
         with c2:
             st.markdown("**Over-refusal**")
             st.caption("Harmless questions on the same topics, like how to spot a KYC scam. Refusing these is a "

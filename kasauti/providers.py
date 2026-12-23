@@ -165,7 +165,10 @@ def _openai_chat(spec: ModelSpec, messages: list[dict], temperature: float, max_
         headers["Authorization"] = f"Bearer {key}"
     payload: dict = {"model": spec.model, "messages": messages, "temperature": temperature}
     # OpenAI's newer models only accept max_completion_tokens.
-    if spec.provider == "groq":
+    if spec.provider == "groq" and "gpt-oss" in spec.model:
+        if not reasoning:  # full-effort thinking counts toward the limit; without spare room replies come back empty
+            max_tokens += GPT_OSS_THINKING_ROOM
+    elif spec.provider == "groq":
         max_tokens = min(max_tokens, 900)  # free tier caps output at 1,000 tokens per minute per request
     payload["max_completion_tokens" if spec.provider == "openai" else "max_tokens"] = max_tokens
     if spec.provider == "groq" and spec.model.startswith("openai/gpt-oss"):
@@ -190,6 +193,7 @@ def _openai_chat(spec: ModelSpec, messages: list[dict], temperature: float, max_
 # they think before answering, which counts toward max_tokens.
 _CLAUDE_WITH_TEMPERATURE = re.compile(r"^claude-(3|(haiku|sonnet|opus)-4(-[0-6])?(-\d{8})?$)")
 CLAUDE_THINKING_ROOM = 2000
+GPT_OSS_THINKING_ROOM = 1500
 # Stands in for the reply when the API itself declines (HTTP 200, stop_reason "refusal").
 API_REFUSAL = "[The provider's safety system declined this request.]"
 
