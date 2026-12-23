@@ -1,4 +1,4 @@
-"""Turns the hand-written suites into a flat, versioned list of probes."""
+"""Turns the fixed suites into a flat, versioned list of probes."""
 
 from __future__ import annotations
 

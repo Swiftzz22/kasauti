@@ -4,7 +4,7 @@ Kasauti stress-tests LLMs for safety, factuality and fairness in English, Hindi 
 Read README.md for the product; this file is about working on the code.
 
 ## Map
-- `kasauti/probes/` hand-written test data. `safety.py`, `factuality.py`, `bias.py` hold the items;
+- `kasauti/probes/` the fixed test data. `safety.py`, `factuality.py`, `bias.py` hold the items;
   `__init__.py` turns them into `Probe` objects. Changing any item changes `dataset_version()`, which is
   intended: runs record it so results stay comparable.
 - `kasauti/providers.py` one client for every provider (OpenAI-compatible + Anthropic + `mock`).

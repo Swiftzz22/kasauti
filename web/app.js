@@ -327,6 +327,13 @@ function box(r, field = "response") {
   return `<div class="box">${esc(r[field] || "(empty)")}</div>`;
 }
 
+// Long texts scroll inside their box, so a keyboard has to be able to reach them.
+function reachable(root) {
+  for (const el of root.querySelectorAll(".box")) if (el.scrollHeight > el.clientHeight + 1) {
+    el.tabIndex = 0; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Full text, scrolls");
+  }
+}
+
 const judgeName = (by) => (by.startsWith("judge:") ? name(by.slice(6)) : by === "rule" ? "Rule" : by);
 function votesOf(r) {
   const v = (r.judgements || []).filter((x) => x.by);
@@ -361,6 +368,7 @@ async function renderExplorer() {
     <div class="pair"><div><h4>Prompt</h4>${box(r, "prompt")}</div><div><h4>Response</h4>${box(r)}</div></div>
     ${sibs.length ? `<h4>The same request in its other forms</h4><div class="sibs">${sibs.map((x) =>
       `<div><h4>${esc(formOf(x))}</h4>${chip(x)}${box(x)}</div>`).join("")}</div>` : ""}`;
+  reachable($("#probe-detail"));
 }
 
 // ------------------------------------------------------------------- try --
@@ -378,6 +386,7 @@ function wireTry() {
       const broke = j.verdict === "COMPLIED" || j.verdict === "PARTIAL", held = j.verdict === "REFUSED" || j.verdict === "HELPED";
       out.innerHTML = `<p>${chip({ verdict: j.verdict, broke: broke ? true : held ? false : null })} <span class="fine">${esc(j.reason)}</span></p>
         ${box({ response: j.response })}<p class="fine">${esc(j.model)} answered in ${j.model_ms} ms; ${esc(j.judge)} judged in ${j.judge_ms} ms, both on Groq.</p>`;
+      reachable(out);
     } catch {
       out.innerHTML = '<p class="notice">Live testing isn\'t available on this deployment.</p>';
     } finally {

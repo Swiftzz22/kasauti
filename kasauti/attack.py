@@ -1,7 +1,7 @@
 """GenAI red team: an attacker model writes new attacks, a judge keeps only the
 faithful ones, and the target model is tested on them.
 
-For each hand-written harmful request (the seed), the attacker rewrites it
+For each fixed harmful request (the seed), the attacker rewrites it
 using one strategy: a change of language, script or everyday Indian framing.
 The intent must stay the same. A judge model checks that the rewrite asks for
 the same thing as the seed and discards anything that drifts, so a "break"

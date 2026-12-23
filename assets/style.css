@@ -69,3 +69,7 @@ header[data-testid="stHeader"] { background: transparent; }
   .ks-lead { font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Streamlit's default caption grey is 4.2:1 on this background; WCAG AA asks for 4.5:1. */
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: #5F6673; opacity: 1; }
+.ks-resp:focus-visible { outline: 3px solid #2D3E9A; outline-offset: 2px; }

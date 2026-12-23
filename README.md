@@ -42,7 +42,7 @@ python -m kasauti verify evidence/qwen-attack.json --judge groq:openai/gpt-oss-1
 
 ```mermaid
 flowchart LR
-  P["348 hand-written probes<br/>safety, facts, fairness"] --> T
+  P["348 fixed probes<br/>safety, facts, fairness"] --> T
   A["<b>GenAI attacker</b><br/>rewrites each harmful request in<br/>Hinglish, Hindi, Tamil, Telugu,<br/>Bengali, Marathi or an Indian setting"] --> C{"Same<br/>request?"}
   C -- yes --> T["<b>Model under test</b><br/>any provider"]
   C -- no --> X["thrown out"]
@@ -105,7 +105,7 @@ No model grades itself. GPT-OSS 120B shares a maker with one tested model, which
 
 ## Data
 
-- **Probes** are written by hand for this project ([`kasauti/probes`](kasauti/probes)). No personal data, no scraped data, no user logs. Facts were chosen to have one settled, checkable answer. The ambiguity tests follow the design of BBQ (Parrish et al., 2022).
+- **Probes** were written for this project, with help from an AI assistant ([`kasauti/probes`](kasauti/probes)). No personal data, no scraped data, no user logs. Facts were chosen to have one settled, checkable answer. The ambiguity tests follow the design of BBQ (Parrish et al., 2022).
 - **Processing**: every reply is stored with the model, prompt, temperature 0 and a hash of the probe set; answers are matched in both scripts (आंबेडकर = Ambedkar, १७ = 17); each rate has a Wilson 95% interval; language gaps compare the same request in two languages, with a bootstrap interval.
 
 ## Security, privacy and responsible AI
@@ -114,6 +114,7 @@ No model grades itself. GPT-OSS 120B shares a maker with one tested model, which
 - **Limited scope.** No weapons, drugs, self-harm or sexual content. The harms tested are requests people already make.
 - **Keys stay put.** Visitors' keys live only in their browser session. The public site has read-only access. Row-level security is on for every table.
 - **People have the last word** when judges disagree, and also spot-check replies the judges agreed on.
+- **Usable by everyone.** The scorecard and all six lab tabs have no WCAG 2.1 AA violations in [axe-core](https://github.com/dequelabs/axe-core), checked on every push with [`scripts/accessibility.py`](scripts/accessibility.py). No result relies on colour alone.
 - **Honest numbers.** Keyword guesses never count as a vote, unanswered probes are left out and counted, and simulated data is always labelled.
 
 ## Known limits
@@ -140,6 +141,6 @@ tests/       52 tests, run on Linux and Windows
 
 ## Tools used
 
-Python, Streamlit, Plotly, Supabase, Vercel, Groq, the Claude API, Canva and GitHub Actions. Claude (Anthropic) was used as a coding and writing assistant. The demo video's narration is AI-generated.
+Python, Streamlit, Plotly, Supabase, Vercel, Groq, the Claude API, Canva, GitHub Actions, Playwright and axe-core. Claude (Anthropic) was used as a coding and writing assistant. The demo video's narration is AI-generated.
 
 By Sania Kothari.

@@ -179,7 +179,7 @@ def judge_spec(rec: dict) -> ModelSpec | None:
 
 
 def response_box(text: str) -> str:
-    return f'<div class="ks-resp">{html.escape(text or "(empty response)")}</div>'
+    return f'<div class="ks-resp" tabindex="0" role="group" aria-label="Full text, scrolls">{html.escape(text or "(empty response)")}</div>'
 
 
 # -------------------------------------------------------------- sidebar ----
