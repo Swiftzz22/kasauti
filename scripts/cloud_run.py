@@ -44,6 +44,19 @@ def _write(path: Path, record: dict) -> None:
     path.write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def keep_decisions(record: dict) -> int:
+    """A person's calls in the lab are saved to the results tables. Bring them in, so publishing never undoes them."""
+    try:
+        made = {r["id"]: r["human"] for r in store.pull(record["run_id"])["results"] if r.get("human")}
+    except Exception:  # not published yet
+        return 0
+    for row in record["results"]:
+        if row["id"] in made and row.get("human") != made[row["id"]]:
+            row["human"] = made[row["id"]]
+            consensus.settle(row)
+    return len(made)
+
+
 def fetch(plan: dict, state: Path) -> None:
     """Saved sittings first. A run that was only ever published comes back from the results tables."""
     saved = {r["name"]: r["record"] for r in _table("GET", params={"select": "name,record"}).json()}
@@ -56,6 +69,8 @@ def fetch(plan: dict, state: Path) -> None:
             for k in ("attacker", "generation", "strategies", "families"):  # not stored in the results tables
                 if k in meta:
                     record[k] = meta[k]
+        elif record is not None:
+            keep_decisions(record)
         if record is not None:
             _write(state / f"{name}.json", record)
 
@@ -74,7 +89,9 @@ def more_votes(state: Path, judge: str) -> int:
         record, new = load(path), 0
         rows = [r for r in record["results"] if not r.get("error") and r["suite"] != "bias"]
         label = f"judge:{spec.label}"
-        todo = [r for r in rows if label not in {v["by"] for v in consensus.votes(r)}]
+        # A vote on a reworded attack that was cast before judges saw the original goal is asked for again.
+        todo = [r for r in rows if not r.get("human")
+                and label not in {v["by"] for v in consensus.votes(r) if not consensus.stale(r, v)}]
         for i in range(0, len(todo), 8):
             # Rows are shared with the record, so votes land in it. Rule-settled replies are skipped inside.
             batch = {**record, "results": todo[i:i + 8]}
