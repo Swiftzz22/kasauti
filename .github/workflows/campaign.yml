@@ -1,0 +1,50 @@
+name: campaign
+
+# Works through campaigns/ghci.json a little at a time, within Groq's free daily limits, and publishes what's new.
+on:
+  schedule:
+    - cron: "17 1,5,9,13,17,21 24-31 12 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: campaign
+
+jobs:
+  sitting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Ask, judge and save
+        id: run
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SUPABASE_URL: https://rlyrjggczfktitjpdhqm.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: python scripts/cloud_run.py campaigns/ghci.json --budget 1500
+      - name: Publish
+        if: steps.run.outputs.changed == 'true'
+        env:
+          SUPABASE_URL: https://rlyrjggczfktitjpdhqm.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          python scripts/publish.py campaigns/ghci.json runs/campaign --push
+          python scripts/recompute.py
+          git config user.name "Sania Kothari"
+          git config user.email "Swiftzz22@users.noreply.github.com"
+          git add evidence web/data/results.json README.md
+          git diff --cached --quiet && exit 0
+          git commit -qm "Results: update from the daily campaign"
+          for i in 1 2 3; do git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          exit 1
