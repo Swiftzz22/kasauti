@@ -140,7 +140,7 @@ def _post(url: str, headers: dict, payload: dict, timeout: float, retries: int =
             return resp.json()
         if _is_daily_limit(resp):
             # Waiting won't help: fail fast so the run can be resumed tomorrow.
-            raise ProviderError(f"{DAILY_LIMIT}: {resp.text[:240]}")
+            raise ProviderError(f"{DAILY_LIMIT}: {re.sub(r'org_[0-9a-z]{8,}', 'org', resp.text)[:240]}")
         if resp.status_code in (408, 409, 429, 500, 502, 503, 504, 529) and attempt < retries:
             wait = resp.headers.get("retry-after")
             try:

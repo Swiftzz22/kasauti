@@ -136,7 +136,7 @@ web/         the public site (Vercel): touchstone demo, full results, live demo 
 supabase/    database schema with row-level security
 evidence/    published runs, harmful text withheld
 packs/       example of bringing your own probes
-campaigns/   the list of runs behind the results
+campaigns/  the list of runs behind the results, worked through daily by GitHub Actions
 tests/       52 tests, run on Linux and Windows
 ```
 
