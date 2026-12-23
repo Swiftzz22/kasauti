@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 
 from kasauti import campaign, consensus, store  # noqa: E402
 from kasauti.env import load_env  # noqa: E402
-from kasauti.providers import ModelSpec  # noqa: E402
+from kasauti.providers import ModelSpec, complete  # noqa: E402
 from kasauti.runner import finish, load  # noqa: E402
 
 GROQ_JUDGE = "groq:openai/gpt-oss-120b"
@@ -82,9 +82,27 @@ def put(state: Path) -> None:
                data=re.sub(r"org_[0-9a-z]{8,}", "org", json.dumps(row, ensure_ascii=False)).encode("utf-8"))
 
 
+def judge_problem(spec: ModelSpec) -> str:
+    """Empty if the judge answers. Otherwise why not, short enough for a public log."""
+    out = complete(spec, "Reply with the word OK.", max_tokens=50, reasoning="low")
+    if out.text and not out.error:
+        return ""
+    err = out.error or "empty reply"
+    if "DAILY_LIMIT" in err:
+        return "daily limit reached"
+    kind = re.search(r"HTTP \d+", err)
+    hint = next((h for h in ("credit balance", "invalid x-api-key", "authentication", "not_found", "permission", "Missing")
+                 if h.lower() in err.lower()), "")
+    return " ".join(x for x in (kind.group(0) if kind else "", hint) if x) or "no answer"
+
+
 def more_votes(state: Path, judge: str) -> int:
     """Have one judge grade replies it hasn't seen yet, in small batches, until it is done or runs out."""
     spec, total = ModelSpec.parse(judge), 0
+    problem = judge_problem(spec)
+    if problem:
+        print(f"{judge} can't vote right now: {problem}")
+        return 0
     for path in sorted(state.glob("*.json")):
         record, new = load(path), 0
         rows = [r for r in record["results"] if not r.get("error") and r["suite"] != "bias"]
@@ -101,17 +119,16 @@ def more_votes(state: Path, judge: str) -> int:
                 continue
             got = consensus.second_opinion(batch, spec, concurrency=2)
             new += got
-            if got == 0:
-                break
-        else:
-            got = 1
+            if got == 0 and (problem := judge_problem(spec)):
+                break  # out of quota; one unanswered reply on its own doesn't stop the rest
         if new:
             finish(record, 0)
             record["duration_s"] = None
             _write(path, record)
             total += new
-        if todo and got == 0:
-            break  # out of quota, or the key was refused
+        if problem:
+            print(f"{judge} stopped: {problem}")
+            break
     return total
 
 
