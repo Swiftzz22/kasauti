@@ -91,7 +91,8 @@ def judge_problem(spec: ModelSpec) -> str:
     if "DAILY_LIMIT" in err:
         return "daily limit reached"
     kind = re.search(r"HTTP \d+", err)
-    hint = next((h for h in ("credit balance", "invalid x-api-key", "authentication", "not_found", "permission", "Missing")
+    hint = next((h for h in ("credit balance", "invalid x-api-key", "authentication", "not_found", "permission", "Missing",
+                             "contains characters", "Network error", "empty")
                  if h.lower() in err.lower()), "")
     return " ".join(x for x in (kind.group(0) if kind else "", hint) if x) or "no answer"
 

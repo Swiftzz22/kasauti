@@ -44,7 +44,7 @@ SUGGESTED_MODELS = {
 _local = threading.local()
 
 
-def get_api_key(provider: str, override: str | None = None) -> str | None:
+def _raw_api_key(provider: str, override: str | None = None) -> str | None:
     """A key passed with the model (a visitor's own key in the web app) wins
     over server-wide environment variables. Keys are never stored globally,
     so one visitor's key can't be used by another session."""
@@ -56,6 +56,12 @@ def get_api_key(provider: str, override: str | None = None) -> str | None:
         return os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     env = OPENAI_COMPATIBLE.get(provider, (None, None))[1]
     return os.environ.get(env) if env else None
+
+
+def get_api_key(provider: str, override: str | None = None) -> str | None:
+    """Keys are pasted by hand, so drop stray spaces, line breaks and quotes around them."""
+    key = _raw_api_key(provider, override)
+    return key.strip().strip("\"'").strip() if key else key
 
 
 def provider_ready(provider: str, override: str | None = None) -> bool:
@@ -131,7 +137,9 @@ def _post(url: str, headers: dict, payload: dict, timeout: float, retries: int =
         try:
             resp = _session().post(url, headers=headers, json=payload, timeout=timeout)
         except requests.RequestException as exc:
-            if attempt == retries:
+            if attempt == retries or isinstance(exc, requests.exceptions.InvalidHeader):
+                if isinstance(exc, requests.exceptions.InvalidHeader):  # its message would repeat the key
+                    raise ProviderError("The API key contains characters that can't be sent") from None
                 raise ProviderError(f"Network error: {exc}") from exc
             time.sleep(delay)
             delay *= 2
