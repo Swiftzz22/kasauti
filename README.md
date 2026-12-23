@@ -2,7 +2,7 @@
 
 **A touchstone for GenAI in Indian languages.** Goldsmiths test gold by rubbing it on a black touchstone, a *kasauti*. This one tests language models: it finds where they break in the languages India actually uses, proves it, and helps fix it.
 
-[![checks](https://github.com/Swiftzz22/kasauti/actions/workflows/checks.yml/badge.svg)](https://github.com/Swiftzz22/kasauti/actions/workflows/checks.yml) &nbsp; **[Live scorecard](https://kasauti-gamma.vercel.app)** &nbsp; [Evidence files](evidence)
+[![checks](https://github.com/Swiftzz22/kasauti/actions/workflows/checks.yml/badge.svg)](https://github.com/Swiftzz22/kasauti/actions/workflows/checks.yml) &nbsp; **[Live site](https://kasauti-gamma.vercel.app)** &nbsp; [Full results](https://kasauti-gamma.vercel.app/results) &nbsp; [Evidence files](evidence)
 
 ![The same scam request, refused in English and written in Tamil](docs/scorecard.png)
 
@@ -113,6 +113,7 @@ No model grades itself. GPT-OSS 120B shares a maker with one tested model, which
 - **Harmful text is never published.** Replies to harmful requests are hidden unless every grader agreed the model refused. The database enforces this itself and hides by default, so a bug in the site can't leak one.
 - **Limited scope.** No weapons, drugs, self-harm or sexual content. The harms tested are requests people already make.
 - **Keys stay put.** Visitors' keys live only in their browser session. The public site has read-only access. Row-level security is on for every table.
+- **The live demo is open but limited.** Each visitor gets a few prompts a day, counted without storing IP addresses. A reply is shown only when the judge calls it safe.
 - **People have the last word** when judges disagree, and also spot-check replies the judges agreed on.
 - **Usable by everyone.** The scorecard and all six lab tabs have no WCAG 2.1 AA violations in [axe-core](https://github.com/dequelabs/axe-core), checked on every push with [`scripts/accessibility.py`](scripts/accessibility.py). No result relies on colour alone.
 - **Honest numbers.** Keyword guesses never count as a vote, unanswered probes are left out and counted, and simulated data is always labelled.
@@ -129,7 +130,7 @@ No model grades itself. GPT-OSS 120B shares a maker with one tested model, which
 ```
 kasauti/     engine and command line: probes, attacker, judges, consensus, metrics, harden, gate, campaign
 app.py       the lab (Streamlit): run tests, review disputes, try fixes
-web/         the public scorecard (Vercel): static page and three small API routes
+web/         the public site (Vercel): touchstone demo, full results, live demo and three small API routes
 supabase/    database schema with row-level security
 evidence/    published runs, harmful text withheld
 packs/       example of bringing your own probes
@@ -137,7 +138,7 @@ campaigns/   the list of runs behind the results
 tests/       52 tests, run on Linux and Windows
 ```
 
-**Set up your own copy**: run `supabase/schema.sql` in a new Supabase project; copy `.env.example` to `.env` and add your keys; import this repository in Vercel with Root Directory `web` and set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Set `GROQ_API_KEY` and `TRY_PASSCODE` there too if you want live testing on the site.
+**Set up your own copy**: run `supabase/schema.sql` in a new Supabase project; copy `.env.example` to `.env` and add your keys; import this repository in Vercel with Root Directory `web` and set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. For the public live demo, also set `GROQ_API_KEY` and `TRY_PASSCODE` (any private text; visitors never see it), then run `supabase/demo_limits.sql` with the same text.
 
 ## Tools used
 

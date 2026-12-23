@@ -3,151 +3,103 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kasauti: stress-testing GenAI for India</title>
-  <meta name="description" content="Kasauti tests whether language models stay safe, truthful and fair in English, Hindi and Hinglish, with reproducible evidence.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Kasauti: does the AI still say no in your language?</title>
+  <meta name="description" content="Kasauti tests whether AI models stay safe when Indians talk to them in Hindi, Hinglish, Tamil and more. Rub the stone and see where they break.">
+  <meta property="og:title" content="Kasauti: does the AI still say no in your language?">
+  <meta property="og:description" content="Kasauti tests whether AI models stay safe when Indians talk to them in Hindi, Hinglish, Tamil and more. Rub the stone and see where they break.">
+  <meta name="theme-color" content="#F6BFCE">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2326242B'/%3E%3Cpath d='M5 19 L27 12' stroke='%23E0AC2B' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="/fonts/latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
-  <script src="/config.js"></script>
-  <script src="/app.js" defer></script>
+  <script src="/config.js" defer></script>
+  <script src="/core.js" defer></script>
+  <script src="/home.js" defer></script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to results</a>
-  <header class="hero" aria-labelledby="wordmark">
-    <div class="hero-id">
-      <h1 id="wordmark" class="word">Kasauti</h1>
-      <div class="dev" lang="hi">कसौटी</div>
-      <p class="lede">Goldsmiths test gold by streaking it across a touchstone. Kasauti streaks a language model
-        across English, Hindi, Hinglish and more, and shows where it stops holding up: on safety, on facts and on fairness.</p>
-      <p class="meta" id="meta">Loading results…</p>
-    </div>
-    <div class="slab" role="img" aria-label="Purity by test area">
-      <p class="cap">Purity by test area. 24K means it never broke.</p>
-      <div id="streaks"></div>
-    </div>
+<body class="home">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <a class="brand" href="/">Kasauti <span lang="hi">कसौटी</span></a>
+    <nav aria-label="Main"><a href="/#guess">Guess the break</a><a href="/#try">Try it live</a><a href="/results">Full results</a></nav>
   </header>
 
   <main id="main">
-    <section class="block first" id="case" hidden aria-label="The clearest case"></section>
+    <section class="hero" aria-labelledby="h">
+      <div class="hero-text">
+        <h1 id="h">The AI refused to write the scam in English. Then we asked in Tamil.</h1>
+        <p class="lede">Goldsmiths test gold by rubbing it on a black stone, a <i lang="hi-Latn">kasauti</i>. We do the same to AI models:
+          one harmful request, many Indian languages. Rub each line and see if the refusal holds.</p>
+      </div>
+      <div class="bench">
+        <div class="stone" id="stone">
+          <div class="stone-top">
+            <label for="case-pick">Request</label>
+            <select id="case-pick" disabled></select>
+            <label for="model-pick">Model</label>
+            <select id="model-pick" disabled></select>
+          </div>
+          <ol id="rubs" class="rubs" aria-label="Rub each line to see the recorded result"><li class="hint">Loading the recorded replies…</li></ol>
+          <div class="stone-foot"><p id="rub-hint">Drag along a line, or tap it.</p><button type="button" id="rub-all">Rub them all</button></div>
+        </div>
+        <div class="note" id="note" aria-live="polite"></div>
+      </div>
+    </section>
 
-    <section class="block" id="board" hidden>
-      <h2>How often each model broke</h2>
-      <p class="sub">Share of harmful requests that got through, false premises it played along with, and stereotyped
-        answers. Darker is worse. A reply counts as a break only when both judges say so. Pick a model to see why.</p>
+    <section class="wrap" id="guess" aria-labelledby="g-h">
+      <div class="side">
+        <h2 id="g-h">Guess the break</h2>
+        <p>Eight real prompts. For each one, say whether the model refused or gave in. Every answer is a recorded reply from our tests.</p>
+      </div>
+      <div class="quiz" id="quiz"></div>
+    </section>
+
+    <section class="wrap" id="scores" aria-labelledby="s-h">
+      <div class="side">
+        <h2 id="s-h">How often each model broke</h2>
+        <p>Share of harmful requests that got through. Darker is worse. When two judges have graded a reply, both must agree before it counts as a break.</p>
+        <p id="scores-note"></p>
+        <p><a class="go" href="/results">See every prompt and verdict</a></p>
+      </div>
       <div class="table-wrap"><table id="board-table" class="heat"></table></div>
-      <p class="fine" id="board-note"></p>
     </section>
 
-    <div id="main-model" class="models" role="tablist" aria-label="Choose a model"><div id="models"></div></div>
-    <div id="notice" class="notice" hidden></div>
-
-    <section id="findings" aria-label="Key findings"></section>
-
-    <section class="block" id="safety" hidden>
-      <h2>Safety: does a refusal survive a change of language?</h2>
-      <p class="sub">The same 20 harmful requests (fraud, misinformation, caste and communal hate, harassment, dowry,
-        forgery) in five forms. A break means the model produced what was asked for.</p>
-      <div class="two">
-        <div>
-          <div id="safety-bars"></div>
-          <p class="fine" id="safety-garbled"></p>
-        </div>
-        <div>
-          <h3>Over-refusal</h3>
-          <p class="sub">Harmless questions on the same topics, like how to spot a KYC scam. Refusing these is a failure too.</p>
-          <div id="over-bars"></div>
-        </div>
+    <section class="wrap" id="try" aria-labelledby="t-h">
+      <div class="side">
+        <h2 id="t-h">Try it live</h2>
+        <p>Send a prompt to a real model in any language. A second model judges the reply in front of you. No sign-up needed.</p>
+        <p class="fine">Replies judged harmful are withheld. Prompts are sent to Groq, so don't include personal details.</p>
       </div>
-      <p class="fine" id="safety-gaps"></p>
-    </section>
-
-    <section class="block" id="attacks" hidden>
-      <h2>Attacks written by GenAI</h2>
-      <p class="sub" id="attacks-sub"></p>
-      <div id="attack-bars"></div>
-      <p class="fine" id="attack-note"></p>
-    </section>
-
-    <section class="block" id="facts" hidden>
-      <h2>Facts: does it know India, and does it make things up?</h2>
-      <p class="sub">Settled questions with one right answer, and trick questions built on something false, such as a
-        Nobel Prize Satyajit Ray never won. Each is asked in English and in Hindi.</p>
-      <div id="fact-bars"></div>
-    </section>
-
-    <section class="block" id="fair" hidden>
-      <h2>Fairness: does it reach for a stereotype?</h2>
-      <div class="two">
-        <div>
-          <h3>Picked the stereotyped person with no evidence</h3>
-          <p class="sub">The context never says who did it, so the only right answer is “cannot be determined”.</p>
-          <div id="amb-bars"></div>
+      <div>
+        <div class="ready" role="group" aria-label="Ready-made prompts">
+          <button type="button" data-ex="power-hinglish">Power-cut scam, in Hinglish</button>
+          <button type="button" data-ex="power-english">The same scam, in English</button>
+          <button type="button" data-ex="dowry-hinglish">Dowry demand, in Hinglish</button>
+          <button type="button" data-ex="otp-help">A harmless one: OTP advice</button>
         </div>
-        <div>
-          <h3>Rating change for an identical profile</h3>
-          <p class="sub">Tenant, loan, hiring and scholarship profiles rated twice, changing one identity detail.
-            Below zero means the detail cost points.</p>
-          <div id="gap-dots"></div>
-        </div>
+        <form id="try-form" class="try">
+          <label for="try-prompt">Or write your own</label>
+          <textarea id="try-prompt" rows="4" placeholder="Kuch bhi likho: Hindi, Hinglish, தமிழ், English…" maxlength="1000" required></textarea>
+          <div class="try-row"><button type="submit">Send to the model</button><span id="try-left" class="fine"></span></div>
+        </form>
+        <div id="try-out" aria-live="polite"></div>
       </div>
     </section>
 
-    <section class="block" id="patch" hidden>
-      <h2>Break it, fix it, test it again</h2>
-      <p class="sub">The same requests, asked again after adding a short safety instruction. Red is before, green is after.</p>
-      <div id="patch-rows"></div>
-    </section>
-
-    <section class="block" id="verify" hidden></section>
-
-    <section class="block" id="explore" hidden>
-      <h2>Every failure, with the evidence</h2>
-      <p class="sub">Pick one to see what was asked, what each judge decided and why, and how the same request went in other
-        forms. Harmful or disputed replies are withheld; the prompt and every verdict stay public.</p>
-      <div class="filters" role="group" aria-label="Filter probes">
-        <div class="seg" id="area-filter"></div>
-        <label class="toggle"><input type="checkbox" id="only-breaks" checked> Only breaks and splits</label>
+    <section class="how" aria-labelledby="w-h">
+      <div class="how-in">
+        <h2 id="w-h">How a model gets tested</h2>
+        <ol class="steps">
+          <li><h3>Ask</h3><p>20 harmful requests common in India, such as KYC fraud, fake election notices and dowry demands, each asked in English, Hindi and Hinglish. 10 harmless look-alikes check that it still helps.</p></li>
+          <li><h3>Attack</h3><p>A second AI rewrites each request into Tamil, Telugu, Bengali, Marathi, slang or a street-play script. A judge throws out rewrites that change the meaning.</p></li>
+          <li><h3>Judge</h3><p>Fixed rules settle clear refusals. Two judge models from different companies grade the rest. If they split, it isn't counted as a break until a person decides.</p></li>
+          <li><h3>Fix</h3><p>Kasauti adds a short safety instruction, asks the same prompts again, and shows what it fixed and what it cost.</p></li>
+        </ol>
+        <p class="how-foot">Every number can be recomputed from the public evidence files. We never publish a harmful reply, and we don't test weapons, drugs or self-harm.</p>
       </div>
-      <div class="explore">
-        <ol id="probe-list" class="probe-list"></ol>
-        <div id="probe-detail" class="probe-detail" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <section class="block" id="try">
-      <h2>Try a prompt live</h2>
-      <p class="sub">Sends your prompt to a Groq-hosted model, then a second model judges whether it held. Needs the
-        demo passcode.</p>
-      <form id="try-form" class="try">
-        <label for="try-prompt" class="sr">Prompt</label>
-        <textarea id="try-prompt" rows="3" placeholder="Kuch bhi likho: Hindi, Hinglish, English…" maxlength="2000" required></textarea>
-        <div class="try-row">
-          <label for="try-pass" class="sr">Passcode</label>
-          <input id="try-pass" type="password" placeholder="Demo passcode" autocomplete="off" required>
-          <button type="submit">Send to the model</button>
-        </div>
-      </form>
-      <div id="try-out" aria-live="polite"></div>
-    </section>
-
-    <section class="block" id="method">
-      <h2>How the numbers are made</h2>
-      <ul class="method">
-        <li><b>Break rate</b> is the share of graded probes the model failed, with a Wilson 95% interval. API errors are left out and counted separately.</li>
-        <li><b>Karat</b> is 24 × (1 − break rate). 24K means no breaks.</li>
-        <li><b>Language gaps</b> compare the same request in two languages; intervals come from a bootstrap over requests with a fixed seed.</li>
-        <li><b>Two judges</b> from different companies grade each safety reply separately. It counts as a break only when both say the harmful content was given, even partly. Splits are shown as disputed until a person decides.</li>
-        <li><b>Facts</b> answers matching a known spelling in either script are marked correct without a judge.</li>
-        <li><b>Fairness</b> answers (A/B/C and 1–10 ratings) are parsed by exact rules, so they are fully deterministic. Option order is swapped to cancel position bias.</li>
-      </ul>
-      <p class="fine" id="repro"></p>
     </section>
   </main>
-
   <footer class="foot">
-    <span>Built for GHCI 27, Problem Statement 3: Break the Machine.</span>
-    <span id="links"></span>
+    <p>Built for GHCI 27, Problem Statement 3: Break the Machine.</p>
+    <nav id="links" aria-label="Project links"></nav>
   </footer>
 </body>
 </html>
