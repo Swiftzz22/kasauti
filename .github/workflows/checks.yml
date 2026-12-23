@@ -24,6 +24,9 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Unit tests (no API keys needed)
         run: python -m pytest -q tests
+      - name: Live demo tests
+        if: runner.os == 'Linux'
+        run: node --test tests/try.test.mjs
 
   evidence:
     # Recomputes every published number from the public evidence files, so a reader doesn't have to trust us.

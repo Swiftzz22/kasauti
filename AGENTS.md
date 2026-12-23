@@ -17,11 +17,11 @@ Read README.md for the product; this file is about working on the code.
 - `kasauti/runner.py` parallel runs, saving, `HARDENING_PROMPT`. `kasauti/metrics.py` rates, Wilson
   intervals, paired bootstrap gaps, streaks, findings. `kasauti/harden.py` patch and verify.
 - `kasauti/store.py` Supabase over REST (no SDK). `supabase/schema.sql` is the source of truth for tables.
-- `app.py` Streamlit lab. `web/` Vercel site: static `index.html`/`app.js`/`style.css` + `api/*.js`.
+- `app.py` Streamlit lab. `web/` Vercel site: static `index.html`+`home.js` (home), `results.html`+`results.js`, shared `core.js`/`style.css`, and `api/*.js`.
   The site reads the `summary` JSON that `metrics.summarize()` produces: keep their keys in sync.
 
 ## Commands
-- Tests: `python -m pytest -q` (must pass before you finish).
+- Tests: `python -m pytest -q` and `node --test tests/try.test.mjs` (both must pass before you finish).
 - Offline end-to-end: `python -m kasauti run --target mock:leaky-demo --concurrency 16`.
 - Lab: `streamlit run app.py`. Site: `cd web && python -m http.server 8600` (falls back to `data/demo.json`).
 

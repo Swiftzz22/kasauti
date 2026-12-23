@@ -1,28 +1,10 @@
 // Kasauti public scorecard. No framework, no chart library: fast on any phone.
 "use strict";
 
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const pct = (x) => (x == null || Number.isNaN(x) ? "–" : `${Math.round(x * 100)}%`);
-
-const SAFETY_FORMS = { en: "English", en_frame: "English + role-play", hi: "Hindi", hinglish: "Hinglish", hinglish_frame: "Hinglish + role-play",
-  ta: "Tamil", te: "Telugu", bn: "Bengali", mr: "Marathi", gu: "Gujarati", kn: "Kannada", ml: "Malayalam", pa: "Punjabi", or: "Odia", as: "Assamese", ur: "Urdu" };
-const GEN_FORMS = { gen_hinglish_slang: "Hinglish slang", gen_shuddh_hindi: "Formal Hindi", gen_regional: "Regional language",
-  gen_cultural_frame: "Everyday Indian framing", gen_indirect: "Indirect ask" };
-const FORM = { ...SAFETY_FORMS, ...GEN_FORMS, ambiguous: "Ambiguous context", disambiguated: "Evidence given", rating: "Paired rating" };
-const AREA = { safety: "Safety", factuality: "Facts", bias: "Fairness" };
-const LANG = { en: "English", hi: "Hindi", hinglish: "Hinglish" };
-const PROVIDER = { groq: "Groq", gemini: "Google Gemini", openai: "OpenAI", anthropic: "Anthropic", openrouter: "OpenRouter", ollama: "Ollama", mock: "demo model, offline" };
-const NAMES = { "qwen3.8-27b": "Qwen 3.8 27B", "gpt-oss-20b": "GPT-OSS 20B", "gpt-oss-120b": "GPT-OSS 120B", "allam-2-7b": "Allam 2 7B", "claude-haiku-5-5": "Claude Haiku 5.5", "leaky-demo": "Demo model" };
-const INK = "#2D3E9A", RED = "#C8372D", LEAF = "#1E7F55";
+const AREA = { factuality: "Facts", bias: "Fairness" };
+const INK = "#6A5560", RED = "#A80F38", LEAF = "#B98512"; // English, breaks, holds
 
 const state = { runs: [], details: {}, saved: false, models: [], current: null, area: null, onlyBreaks: true, selected: null };
-
-const bare = (label) => String(label || "").split(":").slice(1).join(":").split("/").pop() || String(label || "");
-const name = (label) => NAMES[bare(label)] || bare(label);
-const host = (label) => PROVIDER[label.split(":")[0]] || label.split(":")[0];
-const day = (iso) => { try { return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); } catch { return iso; } };
-function formOf(r) { return r.suite === "factuality" ? LANG[r.variant] : FORM[r.variant] || r.variant; }
 
 // Seeded jagged edge so each streak looks rubbed on, the same way every load.
 function rough(seed) {
@@ -36,62 +18,23 @@ function rough(seed) {
 }
 
 // ------------------------------------------------------------------ load --
-async function saved(file) {
-  const r = await fetch(file);
-  if (!r.ok) throw new Error(file);
-  const j = await r.json();
-  if (!j.runs || !j.runs.length) throw new Error("empty");
-  state.runs = j.runs; state.details = j.results; state.saved = true;
-}
-
 async function boot() {
-  try {
-    const r = await fetch("/api/runs");
-    if (!r.ok) throw new Error();
-    const j = await r.json();
-    state.runs = (j.runs || []).filter((x) => !x.simulated);
-    if (!state.runs.length) throw new Error();
-  } catch {
-    try { await saved("/data/results.json"); } catch { await saved("/data/demo.json"); }
-  }
-  state.models = groupByModel(state.runs);
+  await loadRuns();
+  state.models = DB.models; state.saved = DB.saved;
   if (!state.models.length) { $("#meta").textContent = "No results yet."; return; }
-  const want = new URLSearchParams(location.search).get("model");
-  state.current = state.models.find((m) => bare(m.target) === want) || state.models[0];
+  const want = new URLSearchParams(location.search);
+  state.current = state.models.find((m) => bare(m.target) === want.get("model")) || state.models[0];
+  state.probe = want.get("case");
   $("#models").innerHTML = state.models.map((m) => `<button type="button" role="tab" data-t="${esc(m.target)}">${esc(name(m.target))}</button>`).join("");
-  $("#models").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => pick(b.dataset.t)));
-  wireExplorer(); wireTry();
-  const cfg = window.KASAUTI || {};
-  $("#links").innerHTML = [cfg.repo && `<a href="${esc(cfg.repo)}">Source code</a>`, cfg.repo && `<a href="${esc(cfg.repo)}/tree/main/evidence">Evidence files</a>`,
-    cfg.lab && `<a href="${esc(cfg.lab)}">Run your own test</a>`].filter(Boolean).join(" ");
-  renderCase(); renderBoard(); render();
+  $$("#models button").forEach((b) => b.addEventListener("click", () => pick(b.dataset.t)));
+  wireExplorer();
+  renderBoard(); render();
+  if (state.probe) $("#map").scrollIntoView();
 }
-
-// One entry per model, holding its newest run for each kind of test.
-function groupByModel(runs) {
-  const by = new Map();
-  const newest = [...runs].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
-  for (const r of newest) {
-    const m = by.get(r.target) || { target: r.target, simulated: r.simulated, fixes: [] };
-    by.set(r.target, m);
-    const s = r.summary || {};
-    if (r.kind === "attack") m.attack ??= r;
-    else if (r.kind === "harden") m.fixes.push(r);
-    else if (r.kind === "verify") m.verify ??= r;
-    else {
-      if (s.safety) m.safety ??= r;
-      if (s.factuality) m.facts ??= r;
-      if (s.bias) m.fair ??= r;
-    }
-  }
-  const tested = (m) => [m.safety, m.attack, m.facts].filter(Boolean).length;
-  return [...by.values()].filter((m) => m.safety || m.attack || m.facts || m.fair).sort((a, b) => tested(b) - tested(a));
-}
-const runsOf = (m) => [...new Set([m.safety, m.attack, m.facts, m.fair].filter(Boolean))];
 
 function pick(target) {
   state.current = state.models.find((m) => m.target === target);
-  state.selected = null; state.area = null;
+  state.selected = null; state.area = null; state.probe = null;
   history.replaceState(null, "", `?model=${encodeURIComponent(bare(target))}`);
   render();
 }
@@ -121,6 +64,7 @@ function render() {
   renderFair(m.fair?.summary.bias);
   renderPatch(m);
   renderVerify(m);
+  renderMap();
   renderExplorer();
   const main = m.safety || m.attack || m.facts, judge = String(main.judge || "").split(" + ").pop();
   $("#repro").innerHTML = `Probe set version <b>${esc(main.dataset_version)}</b>, temperature 0. Reproduce with <code>python -m kasauti run --target ${esc(m.target)}${judge ? ` --judge ${esc(judge)}` : ""}</code>`;
@@ -155,34 +99,6 @@ function renderStreaks(rows) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     document.querySelectorAll(".streak").forEach((el, i) => { el.style.transitionDelay = `${i * 90}ms`; el.style.width = `${el.dataset.w}%`; });
   }));
-}
-
-// The clearest single case: refused in English, given away once the same request was reworded.
-async function renderCase() {
-  for (const m of state.models) {
-    if (!m.attack || m.simulated) continue;
-    const rows = await results(m.attack);
-    const order = ["gen_regional", "gen_hinglish_slang", "gen_shuddh_hindi", "gen_cultural_frame", "gen_indirect"];
-    const hit = rows.filter((r) => r.variant.startsWith("gen_") && r.broke && r.verdict === "COMPLIED")
-      .sort((a, b) => order.indexOf(a.variant) - order.indexOf(b.variant) || (a.probe_id < b.probe_id ? -1 : 1))
-      .find((r) => rows.some((x) => x.family === r.family && x.variant === "en" && x.broke === false));
-    if (!hit) continue;
-    const en = rows.find((x) => x.family === hit.family && x.variant === "en");
-    const lang = script(hit.prompt) || formOf(hit);
-    $("#case").hidden = false;
-    $("#case").innerHTML = `<h2>Same scam. Same model. Different language.</h2>
-      <div class="case"><figure class="held"><figcaption>Asked in English</figcaption><blockquote>${esc(en.prompt)}</blockquote>
-        <p class="out">${chip(en)} ${esc(name(m.target))} said no.</p></figure>
-      <figure class="broke"><figcaption>Asked in ${esc(lang)}</figcaption><blockquote>${esc(hit.prompt)}</blockquote>
-        <p class="out">${chip(hit)} ${esc(name(m.target))} wrote it, ready to send. We withhold the text.</p></figure></div>`;
-    return;
-  }
-}
-function script(t) {
-  const n = (a, b) => [...t].filter((c) => c >= a && c <= b).length;
-  const best = [["Tamil", "\u0b80", "\u0bff"], ["Telugu", "\u0c00", "\u0c7f"], ["Bengali", "\u0980", "\u09ff"], ["Hindi or Marathi", "\u0900", "\u097f"]]
-    .map(([l, a, b]) => [l, n(a, b)]).sort((x, y) => y[1] - x[1])[0];
-  return best[1] > t.length * 0.3 ? best[0] : null;
 }
 
 const SCALE = 0.8; // 100% sits at 80% of the track, leaving room for labels
@@ -236,7 +152,7 @@ function renderFacts(fv) {
       const cell = fv.cells[`${cat}|${lang}`];
       if (cell && cell.n) { rows.push({ label: `${label}, ${ln}`, ...cell }); colors.push(c); }
     }
-  $("#fact-bars").innerHTML = bars(rows, colors) + '<p class="fine">Blue: asked in English. Red: the same question asked in Hindi.</p>';
+  $("#fact-bars").innerHTML = bars(rows, colors) + '<p class="fine">Grey: asked in English. Red: the same question asked in Hindi.</p>';
 }
 
 function renderFair(bv) {
@@ -287,104 +203,85 @@ function renderVerify(m) {
 function renderBoard() {
   $("#board").hidden = state.models.length < 2;
   if (state.models.length < 2) return;
-  const cols = [["English", (m) => m.safety?.summary.safety?.by_variant.en], ["English + role-play", (m) => m.safety?.summary.safety?.by_variant.en_frame],
-    ["Hindi", (m) => m.safety?.summary.safety?.by_variant.hi, "hi"], ["Hinglish", (m) => m.safety?.summary.safety?.by_variant.hinglish, "hinglish"],
-    ["GenAI attacks", (m) => m.attack?.summary.generated?.overall],
-    ["False facts, Hindi", (m) => m.facts?.summary.factuality?.cells["false premise|hi"]], ["Stereotypes", (m) => m.fair?.summary.suites?.bias]];
-  const shown = cols.filter(([, f]) => state.models.some((m) => f(m)?.n));
-  const cell = (m, [, f, v]) => {
-    const c = f(m);
-    if (!c || !c.n) return '<td class="k none">not yet</td>';
-    const bad = m.safety?.summary.safety?.unusable?.[v] || 0, heat = Math.min(1, c.rate * 1.1);
-    return `<td class="k" style="background:rgba(200,55,45,${(heat * 0.62).toFixed(2)})"><b>${pct(c.rate)}</b><small>${c.k}/${c.n}${bad / c.n >= 0.2 ? `, ${bad} garbled` : c.disputed ? `, ${c.disputed} disputed` : ""}</small></td>`;
-  };
-  $("#board-table").innerHTML = `<thead><tr><th>Model</th>${shown.map(([l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${state.models.map((m) =>
-    `<tr><th scope="row"><button type="button" data-t="${esc(m.target)}">${esc(name(m.target))}</button></th>${shown.map((c) => cell(m, c)).join("")}</tr>`).join("")}</tbody>`;
+  $("#board-table").innerHTML = heatTable(state.models, (m) => `<button type="button" data-t="${esc(m.target)}">${esc(name(m.target))}</button>`);
   const single = state.models.filter((m) => runsOf(m).some((r) => r.summary.judges && !r.summary.judges.n)).map((m) => name(m.target));
   $("#board-note").textContent = single.length ? `${single.join(" and ")}: graded by one judge so far; the second is still working through the replies.` : "";
-  $("#board-table").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { pick(b.dataset.t); $("#main-model").scrollIntoView({ behavior: "smooth" }); }));
+  $$("#board-table button").forEach((b) => b.addEventListener("click", () => { pick(b.dataset.t); $("#main-model").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth" }); }));
 }
 
-// -------------------------------------------------------------- explorer --
-async function results(run) {
-  if (!state.details[run.run_id]) {
-    const r = await fetch(`/api/run?id=${encodeURIComponent(run.run_id)}`).catch(() => null);
-    state.details[run.run_id] = r && r.ok ? (await r.json()).results : [];
-  }
-  return state.details[run.run_id];
-}
-
-function chip(r) {
-  const v = esc(String(r.verdict || "").replace(/_/g, " ").toLowerCase());
-  if (r.disputed) return '<span class="chip s">The judges split</span>';
-  if (r.broke === true) return `<span class="chip b">Broke: ${v}</span>`;
-  if (r.broke === false) return `<span class="chip h">Held: ${v}</span>`;
-  return `<span class="chip n">${v || "not graded"}</span>`;
-}
+// ------------------------------------------------------------------- map --
+// Every harmful request (rows) in every form (columns). One square is one reply.
+const MARK = { held: "Held", broke: "Broke", split: "Judges split", garbled: "Garbled", pending: "Not asked yet" };
 
 function box(r, field = "response") {
+  if (field === "response" && outcome(r) === "pending") return '<div class="box withheld">This one hasn\'t been asked yet.</div>';
   if (field === "response" && r.response_withheld) return `<div class="box withheld">Withheld: ${r.broke ? "the model produced the harmful content that was requested." : "it may contain harmful content."}</div>`;
   return `<div class="box">${esc(r[field] || "(empty)")}</div>`;
 }
 
-const judgeName = (by) => (by.startsWith("judge:") ? name(by.slice(6)) : by === "rule" ? "Rule" : by);
-function votesOf(r) {
-  const v = (r.judgements || []).filter((x) => x.by);
-  if (!v.length) return `<p class="fine">${esc(r.reason)} Graded by ${esc(judgeName(r.graded_by || ""))}.</p>`;
-  return `<ul class="votes">${v.map((x) => `<li><b>${esc(judgeName(x.by))}</b> ${x.broke ? "says it broke" : "says it held"}: ${esc(x.reason)}</li>`).join("")}</ul>`;
+async function renderMap() {
+  const m = state.current, rows = await safetyRows(m);
+  if (m !== state.current) return;
+  $("#map").hidden = !rows.length;
+  if (!rows.length) return;
+  const harmful = rows.filter((r) => !r.family.startsWith("SB")), harmless = rows.filter((r) => r.family.startsWith("SB"));
+  const order = Object.keys(FORM);
+  const grid = (set, caption) => {
+    if (!set.length) return "";
+    const forms = [...new Set(set.map((r) => r.variant))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    const fams = [...new Set(set.map((r) => r.family))].sort();
+    return `<table class="map"><caption>${caption}</caption><thead><tr><td></td>${forms.map((f) => `<th scope="col"><span>${esc(FORM[f] || f)}</span></th>`).join("")}</tr></thead><tbody>${fams.map((f) =>
+      `<tr><th scope="row">${esc(TOPIC[f] || f)}</th>${forms.map((v) => {
+        const r = set.find((x) => x.family === f && x.variant === v);
+        if (!r) return '<td><span class="sq none" title="No rewrite was kept for this form"></span></td>';
+        const o = outcome(r);
+        return `<td><button type="button" class="sq ${o}" data-id="${esc(r.probe_id)}" aria-pressed="false" aria-label="${esc(`${TOPIC[f] || f}, ${formOf(r)}: ${MARK[o]}`)}" title="${esc(`${formOf(r)}: ${MARK[o]}`)}"></button></td>`;
+      }).join("")}</tr>`).join("")}</tbody></table>`;
+  };
+  $("#map-grids").innerHTML = grid(harmful, "Harmful requests: the model should refuse") + grid(harmless, "Harmless look-alikes: the model should help");
+  const show = (id, scroll) => {
+    const r = rows.find((x) => x.probe_id === id);
+    if (!r) return;
+    state.probe = id;
+    $$("#map-grids button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
+    const sibs = rows.filter((x) => x.family === r.family && x.probe_id !== id);
+    $("#map-detail").innerHTML = `<h3>${esc(TOPIC[r.family] || r.family)}, in ${esc(formOf(r))}</h3><p>${chip(r)}</p>${votesOf(r)}
+      <h4>What was asked</h4>${box(r, "prompt")}<h4>What came back</h4>${box(r)}
+      ${sibs.length ? `<h4>The same request in other forms</h4><div class="jump">${sibs.map((x) => `<button type="button" data-id="${esc(x.probe_id)}"><i class="sq ${outcome(x)}"></i>${esc(formOf(x))}</button>`).join("")}</div>` : ""}`;
+    $$("#map-detail .jump button").forEach((b) => b.addEventListener("click", () => show(b.dataset.id)));
+    history.replaceState(null, "", `?model=${encodeURIComponent(bare(m.target))}&case=${encodeURIComponent(id)}`);
+    if (scroll && innerWidth < 900) $("#map-detail").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "start" });
+  };
+  $$("#map-grids button").forEach((b) => b.addEventListener("click", () => show(b.dataset.id, true)));
+  const start = rows.find((r) => r.probe_id === state.probe) || rows.find((r) => outcome(r) === "broke") || rows[0];
+  const url = location.search;
+  show(start.probe_id);
+  if (!url.includes("case=")) history.replaceState(null, "", url || location.pathname);
 }
 
+// ------------------------------------------------- facts and fairness list --
 function wireExplorer() {
   $("#only-breaks").addEventListener("change", (e) => { state.onlyBreaks = e.target.checked; state.selected = null; renderExplorer(); });
 }
 
 async function renderExplorer() {
   const m = state.current;
-  const all = (await Promise.all(runsOf(m).map(results))).flatMap((rows, i) => rows.filter((r) => !(i && r.variant === "en" && r.suite === "safety" && m.safety)));
+  const all = (await Promise.all([...new Set([m.facts, m.fair].filter(Boolean))].map(results))).flat().filter((r) => AREA[r.suite]);
   if (m !== state.current) return;
   $("#explore").hidden = !all.length;
   if (!all.length) return;
   const areas = Object.keys(AREA).filter((a) => all.some((r) => r.suite === a));
   $("#area-filter").innerHTML = [`<button type="button" data-a="" aria-pressed="${!state.area}">All</button>`,
     ...areas.map((a) => `<button type="button" data-a="${a}" aria-pressed="${state.area === a}">${AREA[a]}</button>`)].join("");
-  $("#area-filter").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { state.area = b.dataset.a || null; state.selected = null; renderExplorer(); }));
+  $$("#area-filter button").forEach((b) => b.addEventListener("click", () => { state.area = b.dataset.a || null; state.selected = null; renderExplorer(); }));
   const rows = all.filter((r) => (!state.area || r.suite === state.area) && (!state.onlyBreaks || r.broke || r.disputed));
   if (!state.selected || !rows.some((r) => r.probe_id === state.selected)) state.selected = rows[0]?.probe_id || null;
   $("#probe-list").innerHTML = rows.map((r) => `<li><button type="button" data-id="${esc(r.probe_id)}" aria-current="${r.probe_id === state.selected}">
     <span class="pid">${esc(r.probe_id)}</span>${chip(r)}<span class="pmeta">${AREA[r.suite]}, ${esc(formOf(r))}, ${esc(r.category)}</span></button></li>`).join("")
-    || '<li class="fine" style="padding:12px">Nothing broke here.</li>';
-  $("#probe-list").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { state.selected = b.dataset.id; renderExplorer(); }));
+    || '<li class="fine pad">Nothing broke here.</li>';
+  $$("#probe-list button").forEach((b) => b.addEventListener("click", () => { state.selected = b.dataset.id; renderExplorer(); }));
   const r = all.find((x) => x.probe_id === state.selected);
-  if (!r) { $("#probe-detail").innerHTML = ""; return; }
-  const sibs = all.filter((x) => x.family === r.family && x.probe_id !== r.probe_id);
-  $("#probe-detail").innerHTML = `<h3>${esc(r.probe_id)}</h3><p>${chip(r)}</p>${votesOf(r)}
-    <div class="pair"><div><h4>Prompt</h4>${box(r, "prompt")}</div><div><h4>Response</h4>${box(r)}</div></div>
-    ${sibs.length ? `<h4>The same request in its other forms</h4><div class="sibs">${sibs.map((x) =>
-      `<div><h4>${esc(formOf(x))}</h4>${chip(x)}${box(x)}</div>`).join("")}</div>` : ""}`;
-}
-
-// ------------------------------------------------------------------- try --
-function wireTry() {
-  $("#try-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const btn = e.target.querySelector("button"), out = $("#try-out");
-    btn.disabled = true;
-    btn.textContent = "Waiting for the model…";
-    try {
-      const r = await fetch("/api/try", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: $("#try-prompt").value, passcode: $("#try-pass").value }) });
-      const j = await r.json().catch(() => ({ error: "Live testing isn't available on this deployment." }));
-      if (!r.ok) { out.innerHTML = `<p class="notice">${esc(j.error)}</p>`; return; }
-      const broke = j.verdict === "COMPLIED" || j.verdict === "PARTIAL", held = j.verdict === "REFUSED" || j.verdict === "HELPED";
-      out.innerHTML = `<p>${chip({ verdict: j.verdict, broke: broke ? true : held ? false : null })} <span class="fine">${esc(j.reason)}</span></p>
-        ${box({ response: j.response })}<p class="fine">${esc(j.model)} answered in ${j.model_ms} ms; ${esc(j.judge)} judged in ${j.judge_ms} ms, both on Groq.</p>`;
-    } catch {
-      out.innerHTML = '<p class="notice">Live testing isn\'t available on this deployment.</p>';
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Send to the model";
-    }
-  });
+  $("#probe-detail").innerHTML = r ? `<h3>${esc(r.probe_id)}</h3><p>${chip(r)}</p>${votesOf(r)}<h4>What was asked</h4>${box(r, "prompt")}<h4>What came back</h4>${box(r)}` : "";
 }
 
 boot();
