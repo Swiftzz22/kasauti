@@ -1,0 +1,7 @@
+{
+  "name": "kasauti-web",
+  "private": true,
+  "type": "module",
+  "description": "Public scorecard for Kasauti. Static page + Vercel functions reading from Supabase.",
+  "engines": { "node": ">=18" }
+}

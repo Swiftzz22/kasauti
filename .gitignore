@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.streamlit/secrets.toml
+.vercel/
+node_modules/
+.DS_Store
+
+# Raw run files hold every model reply, including harmful text a model wrote.
+# Only the simulated demo runs are committed; real results go to Supabase,
+# where the public views withhold harmful replies.
+runs/*
+!runs/*mock-leaky-demo*.json
+*.log

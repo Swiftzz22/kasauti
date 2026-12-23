@@ -1,0 +1,28 @@
+[theme]
+base = "light"
+primaryColor = "#2D3E9A"
+backgroundColor = "#F6F7F9"
+secondaryBackgroundColor = "#ECEEF2"
+textColor = "#1D2129"
+borderColor = "#DDE1E8"
+showWidgetBorder = true
+baseRadius = "8px"
+font = "Mukta:https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&display=swap"
+headingFont = "Anek Latin:https://fonts.googleapis.com/css2?family=Anek+Latin:wght@500;600;700;800&display=swap"
+headingFontWeights = [700, 650, 600]
+baseFontSize = 16
+redColor = "#C8372D"
+greenColor = "#1E7F55"
+
+[theme.sidebar]
+backgroundColor = "#ECEEF2"
+
+[server]
+headless = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

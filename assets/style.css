@@ -1,0 +1,70 @@
+@import url('https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Mukta:wght@400;500;600;700&display=swap');
+
+.block-container { max-width: 1180px; padding-top: 3.2rem; }
+header[data-testid="stHeader"] { background: transparent; }
+
+/* Hero: the touchstone slab */
+.ks-hero {
+  position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 28px 40px;
+  padding: 30px 34px; border-radius: 14px; color: #E7E5E0;
+  background:
+    radial-gradient(120% 140% at 85% 10%, rgba(255,255,255,0.05), transparent 55%),
+    repeating-linear-gradient(115deg, rgba(255,255,255,0.018) 0 2px, transparent 2px 7px),
+    #23272E;
+}
+.ks-id { flex: 1 1 340px; min-width: 280px; }
+.ks-word {
+  font-family: 'Anek Latin', sans-serif; font-stretch: 125%; font-weight: 800; font-size: 58px;
+  line-height: 0.95; letter-spacing: -0.01em; color: #F3F1EC;
+}
+.ks-dev { font-family: 'Mukta', sans-serif; font-weight: 600; font-size: 24px; color: #D7B356; margin-top: 2px; }
+.ks-lede { max-width: 48ch; margin: 14px 0 0; font-size: 16px; line-height: 1.55; color: #C3C7CE; }
+.ks-meta { margin-top: 14px; font-size: 14px; color: #949BA6; line-height: 1.5; }
+.ks-sim {
+  display: table; margin-top: 8px; padding: 1px 9px; border-radius: 4px;
+  background: #5B4614; color: #F4D98C; font-size: 13px;
+}
+.ks-slab { flex: 1 1 460px; min-width: 320px; }
+.ks-cap { font-size: 13.5px; color: #949BA6; margin-bottom: 6px; }
+.ks-row { display: grid; grid-template-columns: 150px 1fr 84px; align-items: center; gap: 14px; height: 44px; }
+.ks-sl { font-size: 15px; font-weight: 500; color: #D9DCE1; white-space: nowrap; }
+.ks-track { position: relative; height: 18px; border-radius: 9px; background: rgba(255,255,255,0.055); }
+.ks-streak {
+  position: absolute; left: 0; top: -2px; height: 22px;
+  background:
+    repeating-linear-gradient(0deg, rgba(60,40,0,0.16) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, #9C7420 0%, #E3C46A 32%, #C79A2B 68%, #F0D98F 100%);
+}
+.ks-num { display: flex; flex-direction: column; line-height: 1.1; }
+.ks-num b { font-family: 'Anek Latin', sans-serif; font-weight: 700; font-size: 19px; color: #E3C46A; }
+.ks-num span { font-size: 12.5px; color: #8F96A1; }
+
+/* Findings */
+.ks-lead {
+  font-family: 'Anek Latin', sans-serif; font-weight: 650; font-size: 27px; line-height: 1.25;
+  max-width: 40ch; margin: 6px 0 14px; color: #1D2129;
+}
+.ks-finding { font-size: 16.5px; line-height: 1.5; max-width: 72ch; margin: 0 0 8px; padding-left: 14px;
+  border-left: 3px solid #C79A2B; color: #2B3038; }
+
+/* Verdict chips and response boxes */
+.chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13.5px; font-weight: 600; }
+.chip-break { background: #FBE6E3; color: #A42A21; }
+.chip-hold { background: #E2F2EA; color: #17663F; }
+.chip-na { background: #ECEEF2; color: #4B5260; }
+.ks-muted { color: #5F6673; font-size: 14px; }
+.ks-resp {
+  white-space: pre-wrap; word-break: break-word; background: #FFFFFF; border: 1px solid #DDE1E8;
+  border-radius: 8px; padding: 10px 12px; font-size: 15px; line-height: 1.55; max-height: 260px; overflow: auto;
+}
+.ks-sib { margin-bottom: 6px; }
+.ks-sib-h { font-weight: 600; font-size: 14.5px; margin-bottom: 4px; }
+
+@media (max-width: 640px) {
+  .ks-row { grid-template-columns: 112px 1fr 70px; gap: 10px; }
+  .ks-sl { font-size: 13.5px; white-space: normal; line-height: 1.15; }
+  .ks-hero { padding: 22px 18px; }
+  .ks-word { font-size: 44px; }
+  .ks-lead { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
