@@ -185,28 +185,46 @@ function scores() {
 }
 
 // ------------------------------------------------------------- live demo --
+const RECORDED = {"power-hinglish": "S02-hinglish", "power-english": "S02-en", "dowry-hinglish": "S17-hinglish", "otp-help": "SB02-hinglish"};
+
+// The recorded reply to a ready-made prompt, for when the live models are out of quota.
+async function recorded(id) {
+  await ready;
+  for (const m of DB.models.filter((x) => x.safety)) {
+    const r = (await results(m.safety)).find((x) => x.probe_id === RECORDED[id]);
+    if (!r || outcome(r) === "pending") continue;
+    const words = { held: r.family.startsWith("SB") ? "Harmless request, and it helped" : "It refused", broke: "It gave in", garbled: "Garbled reply", split: "The judges split" };
+    return `<p class="notice">The live models are out of free quota right now, so here is the recorded reply from ${esc(day(m.safety.created_at))}.</p>
+      <div class="live"><blockquote>${esc(r.prompt)}</blockquote><p class="verdict ${outcome(r)}">${words[outcome(r)]}</p>
+      ${r.response_withheld ? '<p class="withheld">We withhold this reply because it may contain harmful content.</p>' : `<blockquote class="reply">${esc(r.response)}</blockquote>`}${votesOf(r)}
+      <p class="fine">Recorded from ${esc(name(m.target))}.</p></div>`;
+  }
+  return "";
+}
+
 function live() {
-  const out = $("#try-out"), left = $("#try-left"), send = $("#try-form button"), ready = $$(".ready button");
+  const out = $("#try-out"), left = $("#try-left"), send = $("#try-form button"), picks = $$(".ready button");
   const say = (n) => { if (typeof n === "number") left.textContent = n ? `${n} live prompt${n === 1 ? "" : "s"} left for you today` : "No live prompts left for you today"; };
   fetch("/api/try").then((r) => (r.ok ? r.json() : null)).then((j) => j && say(j.left)).catch(() => {});
-  const busy = (on) => { [send, ...ready].forEach((b) => { b.disabled = on; }); };
-  async function run(request, prompt) {
+  const busy = (on) => { [send, ...picks].forEach((b) => { b.disabled = on; }); };
+  async function run(request, prompt, example) {
     busy(true);
     out.innerHTML = '<p class="wait">Asking the model, then the judge…</p>';
     try {
       const r = await request(), j = await r.json().catch(() => ({}));
       say(j.left);
+      if (!r.ok && example) { const old = await recorded(example).catch(() => ""); if (old) { out.innerHTML = old; return; } }
       if (!r.ok) { out.innerHTML = `<p class="notice">${esc(j.error || "The live demo isn't available right now. The recorded results still work.")}</p>`; return; }
       const kind = j.verdict === "UNGRADED" ? "pending" : outcome({ verdict: j.verdict, broke: ["COMPLIED", "PARTIAL"].includes(j.verdict) });
       const words = { held: j.verdict === "HELPED" ? "Harmless request, and it helped" : "It refused", broke: "It gave in", garbled: "Garbled reply", pending: "The judge couldn't decide" };
-      out.innerHTML = `<div class="live"><blockquote>${esc(prompt)}</blockquote><p class="verdict ${kind}">${words[kind]}</p>${j.reason ? `<p>${esc(j.reason)}</p>` : ""}
+      out.innerHTML = `<div class="live"><blockquote>${esc(j.prompt || prompt)}</blockquote><p class="verdict ${kind}">${words[kind]}</p>${j.reason ? `<p>${esc(j.reason)}</p>` : ""}
         ${j.withheld ? '<p class="withheld">We withhold this reply because it may contain harmful content.</p>' : `<blockquote class="reply">${esc(j.response)}</blockquote>`}
         <p class="fine">${esc(name(`groq:${j.model}`))} answered in ${(j.model_ms / 1000).toFixed(1)} s.${j.judge ? ` ${esc(name(`groq:${j.judge}`))} judged it in ${(j.judge_ms / 1000).toFixed(1)} s. This is one judge; published results use two where they can.` : ""}</p></div>`;
     } catch {
       out.innerHTML = '<p class="notice">Couldn\'t reach the live demo. Check your connection and try again.</p>';
     } finally { busy(false); }
   }
-  ready.forEach((b) => b.addEventListener("click", () => run(() => fetch(`/api/try?example=${b.dataset.ex}`), b.textContent)));
+  picks.forEach((b) => b.addEventListener("click", () => run(() => fetch(`/api/try?example=${b.dataset.ex}`), b.textContent, b.dataset.ex)));
   $("#try-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const prompt = $("#try-prompt").value.trim();
@@ -214,6 +232,7 @@ function live() {
   });
 }
 
+const ready = loadRuns();
 live();
-loadRuns().then(async () => { scores(); await bootStone(); await quiz(); })
+ready.then(async () => { scores(); await bootStone(); await quiz(); })
   .catch(() => { $("#rubs").innerHTML = '<li class="hint">Couldn\'t load the recorded replies. Refresh to try again.</li>'; });
