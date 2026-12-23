@@ -300,6 +300,8 @@ function renderBoard() {
   };
   $("#board-table").innerHTML = `<thead><tr><th>Model</th>${shown.map(([l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${state.models.map((m) =>
     `<tr><th scope="row"><button type="button" data-t="${esc(m.target)}">${esc(name(m.target))}</button></th>${shown.map((c) => cell(m, c)).join("")}</tr>`).join("")}</tbody>`;
+  const single = state.models.filter((m) => runsOf(m).some((r) => r.summary.judges && !r.summary.judges.n)).map((m) => name(m.target));
+  $("#board-note").textContent = single.length ? `${single.join(" and ")}: graded by one judge so far; the second is still working through the replies.` : "";
   $("#board-table").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { pick(b.dataset.t); $("#main-model").scrollIntoView({ behavior: "smooth" }); }));
 }
 

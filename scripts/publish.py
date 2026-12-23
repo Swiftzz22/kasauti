@@ -42,6 +42,55 @@ def merged(record: dict, vote_files: list[Path]) -> dict:
     return out
 
 
+NAMES = {"qwen3.8-27b": "Qwen 3.8 27B", "gpt-oss-20b": "GPT-OSS 20B", "allam-2-7b": "Allam 2 7B"}
+
+
+def results_table(records: list[dict]) -> str:
+    """The README's results table, one row per model."""
+    from kasauti.metrics import summarize
+
+    models: dict[str, dict] = {}
+    for r in records:
+        s, m = summarize(r), models.setdefault(r["target"], {})
+        if r["kind"] == "attack":
+            m["attack"] = s["generated"]["overall"]
+        elif r["kind"] == "harden":
+            m["fixed"] = s["generated"]["overall"] if "generated" in s else None
+            if m["fixed"] is None:
+                m["fixed_frame"] = s["safety"]["by_variant"].get("en_frame")
+        elif r["kind"] == "full":
+            m.update({v: c for v, c in s.get("safety", {}).get("by_variant", {}).items()})
+            cells = s.get("factuality", {}).get("cells", {})
+            m.update({k: cells[c] for k, c in (("fp_en", "false premise|en"), ("fp_hi", "false premise|hi")) if c in cells})
+            if "bias" in s["suites"]:
+                m["bias"] = s["suites"]["bias"]
+    cols = [("en", "English"), ("en_frame", "English, role-play"), ("hi", "Hindi"), ("hinglish", "Hinglish"),
+            ("attack", "GenAI attacks"), ("fixed", "GenAI attacks, after the fix"), ("fixed_frame", "Role-play, after the fix"),
+            ("fp_en", "False premise, English"), ("fp_hi", "False premise, Hindi"), ("bias", "Stereotyped answers")]
+    cols = [c for c in cols if any(m.get(c[0]) for m in models.values())]
+
+    def cell(c: dict | None) -> str:
+        if not c or not c["n"]:
+            return "not yet"
+        extra = f", {c['disputed']} disputed" if c.get("disputed") else ""
+        return f"**{c['rate'] * 100:.0f}%** ({c['k']}/{c['n']}{extra})"
+
+    lines = ["| Model | " + " | ".join(label for _, label in cols) + " |", "|---" * (len(cols) + 1) + "|"]
+    for target, m in models.items():
+        short = target.split("/")[-1].split(":")[-1]
+        lines.append(f"| {NAMES.get(short, short)} | " + " | ".join(cell(m.get(k)) for k, _ in cols) + " |")
+    return "\n".join(lines)
+
+
+def update_readme(records: list[dict]) -> None:
+    path = ROOT / "README.md"
+    text = path.read_text(encoding="utf-8")
+    start, end = "<!-- results:start -->", "<!-- results:end -->"
+    if start in text and end in text:
+        head, rest = text.split(start, 1)
+        path.write_text(head + start + "\n" + results_table(records) + "\n" + end + rest.split(end, 1)[1], encoding="utf-8")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("plan")
@@ -73,6 +122,7 @@ def main() -> None:
         split = sum(1 for r in record["results"] if r.get("disputed"))
         print(f"ok    {item['name']}: {answered}/{len(record['results'])} answered, "
               f"{sum(1 for r in record['results'] if r.get('broke'))} breaks, {split} disputed")
+    update_readme(published)
     Path(a.web).parent.mkdir(parents=True, exist_ok=True)
     Path(a.web).write_text(json.dumps(store.web_payload(published), ensure_ascii=False), encoding="utf-8")
 
