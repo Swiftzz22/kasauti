@@ -142,12 +142,12 @@ def finish(record: dict, started: float) -> dict:
 def save(record: dict, runs_dir: Path = RUNS_DIR) -> Path:
     runs_dir.mkdir(parents=True, exist_ok=True)
     path = runs_dir / f"{record['run_id']}.json"
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=1))
+    path.write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
     return path
 
 
 def load(path: str | Path) -> dict:
-    return json.loads(Path(path).read_text())
+    return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
 def list_runs(runs_dir: Path = RUNS_DIR) -> list[Path]:
@@ -219,5 +219,5 @@ def _checkpoint(record: dict, path: Path, started: float) -> None:
     order = {p.id: i for i, p in enumerate(all_probes())}
     pair_ratings(record["results"])
     record["errors"] = sum(1 for r in record["results"] if r.get("error"))
-    tmp.write_text(json.dumps(record, ensure_ascii=False, indent=1))
+    tmp.write_text(json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(path)

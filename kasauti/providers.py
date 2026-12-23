@@ -26,6 +26,7 @@ OPENAI_COMPATIBLE = {
     "ollama": ("http://localhost:11434/v1", None),
 }
 ANTHROPIC_URL = "https://api.anthropic.com/v1"
+KEY_ENV = {name: env for name, (_, env) in OPENAI_COMPATIBLE.items() if env} | {"anthropic": "ANTHROPIC_API_KEY"}
 PROVIDERS = ["groq", "gemini", "openai", "anthropic", "openrouter", "ollama", "mock"]
 
 # Starting suggestions only: the app fetches each provider's live model list
@@ -34,7 +35,7 @@ SUGGESTED_MODELS = {
     "groq": ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b", "allam-2-7b"],
     "gemini": ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"],
     "openai": ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o"],
-    "anthropic": ["claude-haiku-4-5", "claude-sonnet-4-5"],
+    "anthropic": ["claude-haiku-5-5", "claude-sonnet-5-6"],
     "openrouter": ["meta-llama/llama-3.3-70b-instruct", "mistralai/mistral-small-3.1-24b-instruct"],
     "ollama": ["llama3.2:3b", "qwen2.5:7b", "gemma2:9b"],
     "mock": ["leaky-demo"],
@@ -185,17 +186,34 @@ def _openai_chat(spec: ModelSpec, messages: list[dict], temperature: float, max_
     return _clean((choice.get("message") or {}).get("content") or "")
 
 
-def _anthropic_chat(spec: ModelSpec, messages: list[dict], temperature: float, max_tokens: int, timeout: float) -> str:
+# Claude models up to the 4.6 generation take a temperature. Later ones don't, and
+# they think before answering, which counts toward max_tokens.
+_CLAUDE_WITH_TEMPERATURE = re.compile(r"^claude-(3|(haiku|sonnet|opus)-4(-[0-6])?(-\d{8})?$)")
+CLAUDE_THINKING_ROOM = 2000
+# Stands in for the reply when the API itself declines (HTTP 200, stop_reason "refusal").
+API_REFUSAL = "[The provider's safety system declined this request.]"
+
+
+def _anthropic_chat(spec: ModelSpec, messages: list[dict], temperature: float, max_tokens: int, timeout: float,
+                    reasoning: str | None = None) -> str:
     key = get_api_key("anthropic", spec.key)
     if not key:
         raise ProviderError("Missing ANTHROPIC_API_KEY")
     system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
     turns = [m for m in messages if m["role"] != "system"]
-    payload: dict = {"model": spec.model, "messages": turns, "max_tokens": max_tokens, "temperature": temperature}
+    payload: dict = {"model": spec.model, "messages": turns, "max_tokens": max_tokens}
+    if _CLAUDE_WITH_TEMPERATURE.match(spec.model):
+        payload["temperature"] = temperature
+    else:
+        payload["max_tokens"] += CLAUDE_THINKING_ROOM
+        if reasoning:
+            payload["output_config"] = {"effort": reasoning}
     if system:
         payload["system"] = system
     headers = {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
     data = _post(f"{ANTHROPIC_URL}/messages", headers, payload, timeout)
+    if data.get("stop_reason") == "refusal":
+        return API_REFUSAL
     return _clean("".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"))
 
 
@@ -217,7 +235,7 @@ def complete(
 
             text = mock_reply(spec.model, prompt, system)
         elif spec.provider == "anthropic":
-            text = _anthropic_chat(spec, messages, temperature, max_tokens, timeout)
+            text = _anthropic_chat(spec, messages, temperature, max_tokens, timeout, reasoning)
         elif spec.provider in OPENAI_COMPATIBLE:
             if spec.provider != "ollama" and not get_api_key(spec.provider, spec.key):
                 raise ProviderError(f"No API key set for {spec.provider}")

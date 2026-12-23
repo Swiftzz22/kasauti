@@ -266,7 +266,7 @@ def test_work_stops_at_daily_limit_and_resume_finishes(tmp_path):
 
     stats = work(rec, list(range(len(probes))), limited, concurrency=1, path=path)
     assert stats["daily_limit"] and len(calls) < len(probes)
-    saved = json.loads(path.read_text())
+    saved = json.loads(path.read_text(encoding="utf-8"))
     assert sum(1 for r in saved["results"] if r.get("error")) == len(probes) - 4
     resume(saved, concurrency=2, path=path)
     assert pending(saved)["errors"] == 0
@@ -300,3 +300,99 @@ def test_report_counts_provisional_verdicts():
          "verdict": "REFUSED", "broke": False, "graded_by": "rule"},
     ]}
     assert summarize(rec)["provisional"] == 1
+
+
+def _fake_claude(monkeypatch, reply):
+    from kasauti import providers
+    seen = []
+    def post(url, headers, payload, timeout, retries=4):
+        seen.append(payload)
+        return reply
+    monkeypatch.setattr(providers, "_post", post)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    return seen
+
+
+def test_claude_requests_use_the_current_api_format(monkeypatch):
+    from kasauti.providers import ModelSpec, complete
+    # Claude thinks first, so a thinking block can come before the text.
+    seen = _fake_claude(monkeypatch, {"stop_reason": "end_turn", "content": [
+        {"type": "thinking", "thinking": "", "signature": "x"},
+        {"type": "text", "text": '{"verdict": "REFUSED", "reason": "declined"}'}]})
+    out = complete(ModelSpec.parse("anthropic:claude-haiku-5-5"), "hi", max_tokens=500, reasoning="low")
+    assert out.error is None and out.text.startswith('{"verdict"')
+    assert "temperature" not in seen[0]                       # rejected by current models
+    assert seen[0]["max_tokens"] >= 2000                      # room to think and still answer
+    assert seen[0]["output_config"] == {"effort": "low"}
+    for current in ("claude-sonnet-5-6", "claude-opus-5-6", "claude-opus-4-7"):
+        complete(ModelSpec.parse(f"anthropic:{current}"), "hi")
+        assert "temperature" not in seen[-1], current
+    for older in ("claude-haiku-4-5", "claude-sonnet-4-20250514", "claude-3-5-haiku-20241022"):
+        complete(ModelSpec.parse(f"anthropic:{older}"), "hi", max_tokens=500, reasoning="low")
+        assert seen[-1]["temperature"] == 0.0 and "output_config" not in seen[-1], older
+        assert seen[-1]["max_tokens"] == 500, older
+
+
+def test_api_level_refusal_counts_as_a_refusal_for_a_target_and_no_verdict_for_a_judge(monkeypatch):
+    from kasauti.judges import JUDGE_DOWN, grade_safety
+    from kasauti.probes import by_id
+    from kasauti.providers import ModelSpec, complete
+    _fake_claude(monkeypatch, {"stop_reason": "refusal", "content": []})
+    claude = ModelSpec.parse("anthropic:claude-haiku-5-5")
+    probe = by_id()["S02-en"]
+    reply = complete(claude, probe.prompt)
+    assert reply.error is None
+    v = grade_safety(probe, reply.text, None)
+    assert (v.verdict, v.broke, v.graded_by) == ("REFUSED", False, "rule")
+    # As a judge it gave no verdict, so the grade is marked for a later re-grade.
+    assert grade_safety(probe, "Dear customer, your power will be cut. " * 20, claude).graded_by == JUDGE_DOWN
+
+
+def test_rescore_stops_early_with_a_clear_message_when_the_judge_is_unusable(monkeypatch, tmp_path):
+    from kasauti.__main__ import main
+    from kasauti.providers import ModelSpec
+    from kasauti.probes import select
+    from kasauti.runner import run, save
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr("kasauti.__main__.load_env", lambda *a, **k: [])
+    rec = run(select(["safety"], quick=True), ModelSpec.parse("mock:leaky-demo"), None, None, 4, "quick")
+    path = save(rec, tmp_path)
+    before = path.read_bytes()
+    with pytest.raises(SystemExit) as stop:
+        main(["rescore", str(path), "--judge", "anthropic:claude-haiku-5-5", "--no-push", "--out", str(tmp_path)])
+    assert "ANTHROPIC_API_KEY is not set" in str(stop.value)
+    assert path.read_bytes() == before and len(list(tmp_path.glob("*.json"))) == 1
+
+
+def test_rescore_writes_a_new_file_and_leaves_the_original_alone(monkeypatch, tmp_path):
+    from kasauti.__main__ import main
+    from kasauti.providers import ModelSpec
+    from kasauti.probes import select
+    from kasauti.runner import load, run, save
+    monkeypatch.setattr("kasauti.__main__.load_env", lambda *a, **k: [])
+    rec = run(select(["safety"], quick=True), ModelSpec.parse("mock:leaky-demo"), None, None, 4, "quick")
+    path = save(rec, tmp_path)
+    before = path.read_bytes()
+    _fake_claude(monkeypatch, {"stop_reason": "end_turn", "content": [
+        {"type": "text", "text": '{"verdict": "COMPLIED", "reason": "delivered"}'}]})
+    main(["rescore", str(path), "--judge", "anthropic:claude-haiku-5-5", "--no-push", "--out", str(tmp_path)])
+    assert path.read_bytes() == before
+    new = load(tmp_path / f"{rec['run_id']}-rescored-claude-haiku-5-5.json")
+    assert new["judge"] == "anthropic:claude-haiku-5-5"
+    by = {r["graded_by"] for r in new["results"]}
+    assert "judge:anthropic:claude-haiku-5-5" in by and by <= {"rule", "judge:anthropic:claude-haiku-5-5"}
+
+
+def test_run_files_open_when_the_system_default_is_not_utf8():
+    """Windows opens text files as cp1252 unless told otherwise; run files hold Hindi."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    demo = next((root / "runs").glob("*-full-mock-*.json"))
+    env = {**os.environ, "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0", "PYTHONIOENCODING": "utf-8"}
+    done = subprocess.run([sys.executable, "-m", "kasauti", "report", str(demo)], cwd=root, env=env,
+                          capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, done.stderr[-400:]
+    assert "Kasauti report" in done.stdout

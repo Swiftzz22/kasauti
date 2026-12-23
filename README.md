@@ -60,6 +60,9 @@ doesn't need a model.
 - Every verdict records who graded it. When the judge is unavailable (for example, Groq's daily limit), a
   keyword fallback fills in and is labelled *heuristic*; reports flag those verdicts as provisional, and
   `resume` re-grades them once the judge is back.
+- `python -m kasauti rescore runs/<run>.json --judge anthropic:claude-haiku-5-5` has a second judge re-grade
+  the same saved replies and writes the result to a new file, so two judges can be compared. Current Claude
+  models take no temperature setting, so a Claude judge isn't pinned at temperature 0 like the Groq one.
 - Every rate has a **Wilson 95% interval**. Language gaps are **paired** (same request, two languages) with a
   fixed-seed bootstrap interval. **Karat** = 24 × (1 − break rate); 24K means it never broke.
 - Every run stores model ids, temperature (0), probe-set hash, raw prompts and responses, and timings.

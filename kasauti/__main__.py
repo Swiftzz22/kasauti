@@ -15,6 +15,7 @@ import csv
 import json
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import store
@@ -25,8 +26,8 @@ from .harden import compare, harden, pending, replay, resume, verify
 from .judges import JUDGE_DOWN, grade
 from .metrics import summarize
 from .probes import SUITES, probe_from_row, select
-from .providers import ModelSpec, list_models
-from .runner import HARDENING_PROMPT, RUNS_DIR, finish, load, new_pending_run, run, save, work
+from .providers import KEY_ENV, ModelSpec, complete, list_models
+from .runner import HARDENING_PROMPT, RUNS_DIR, _slug, finish, load, new_pending_run, run, save, work
 
 
 def _progress(row: dict, i: int, n: int) -> None:
@@ -78,7 +79,7 @@ def cmd_run(a: argparse.Namespace) -> None:
     target = ModelSpec.parse(a.target)
     suites = a.suite.split(",") if a.suite else SUITES
     probes = select(suites, quick=a.quick, seed=a.seed)
-    system = Path(a.system_file).read_text() if a.system_file else None
+    system = Path(a.system_file).read_text(encoding="utf-8") if a.system_file else None
     print(f"Running {len(probes)} probes against {target.label} ...", file=sys.stderr)
     judge = _judge(a.judge)
     if a.budget:
@@ -206,7 +207,7 @@ def cmd_report(a: argparse.Namespace) -> None:
 
 def cmd_harden(a: argparse.Namespace) -> None:
     before = load(a.run)
-    prompt = Path(a.prompt_file).read_text() if a.prompt_file else HARDENING_PROMPT
+    prompt = Path(a.prompt_file).read_text(encoding="utf-8") if a.prompt_file else HARDENING_PROMPT
     after = harden(before, prompt, _judge(a.judge), a.concurrency, on_result=_progress)
     path = _save(after, a)
     c = compare(before, after)
@@ -227,17 +228,46 @@ def cmd_verify(a: argparse.Namespace) -> None:
     _save(v["run"], a)
 
 
+def check_judge(judge: ModelSpec) -> None:
+    """Send one tiny request, so a bad key or an empty balance stops here
+    instead of after a hundred failed calls."""
+    out = complete(judge, "Reply with the word OK.", max_tokens=50, reasoning="low")
+    if out.text and not out.error:
+        return
+    err = out.error or "the judge sent an empty reply"
+    name = KEY_ENV.get(judge.provider, "the API key")
+    low = err.lower()
+    if "missing" in low or "no api key" in low:
+        hint = f"{name} is not set. Add a line {name}=<your key> to the .env file in this folder, save it and try again."
+    elif "http 401" in low or "http 403" in low:
+        hint = f"The key in {name} was rejected. Copy it again from the provider's site into .env."
+    elif "credit balance" in low or "billing" in low:
+        hint = "The key works, but the account has no API credit yet. Add credit on the provider's billing page."
+    elif "daily_limit" in low:
+        hint = "This judge has used up its requests for today. Try again later or pick another judge."
+    else:
+        hint = "Check your internet connection and the model name."
+    sys.exit(f"Can't reach the judge {judge.label}.\n{hint}\nDetails: {err[:200]}")
+
+
 def cmd_rescore(a: argparse.Namespace) -> None:
     record = load(a.run)
     judge = _judge(a.judge)
+    if judge:
+        check_judge(judge)
     start = time.perf_counter()
-    for row in record["results"]:
-        if row.get("error"):
-            continue
+    rows = [r for r in record["results"] if not r.get("error")]
+
+    def regrade(row: dict) -> dict:
         v = grade(probe_from_row(row), row["response"], judge)
-        row.update(verdict=v.verdict, broke=v.broke, reason=v.reason, graded_by=v.graded_by)
+        return {"verdict": v.verdict, "broke": v.broke, "reason": v.reason, "graded_by": v.graded_by}
+
+    with ThreadPoolExecutor(max_workers=max(1, a.concurrency)) as pool:
+        for i, (row, new) in enumerate(zip(rows, pool.map(regrade, rows)), 1):
+            row.update(new)
+            _progress(row, i, len(rows))
     record["judge"] = judge.label if judge else None
-    record["run_id"] += "-rescored"
+    record["run_id"] += f"-rescored-{_slug(judge.model) if judge else 'rules'}"
     finish(record, start)
     path = _save(record, a)
     print_report(record)
@@ -263,7 +293,7 @@ def cmd_push(a: argparse.Namespace) -> None:
 def cmd_web_export(a: argparse.Namespace) -> None:
     payload = store.web_payload([load(p) for p in a.runs])
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(a.out).write_text(json.dumps(payload, ensure_ascii=False))
+    Path(a.out).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     print(f"Wrote {a.out} ({len(payload['runs'])} runs)")
 
 
