@@ -15,7 +15,7 @@ const FORM = { ...SAFETY_FORMS, ...GEN_FORMS, ambiguous: "Ambiguous context", di
 const LANG = { en: "English", hi: "Hindi", hinglish: "Hinglish" };
 const PROVIDER = { groq: "Groq", gemini: "Google Gemini", openai: "OpenAI", anthropic: "Anthropic", openrouter: "OpenRouter", ollama: "Ollama", mock: "demo model, offline" };
 const NAMES = { "qwen3.8-27b": "Qwen 3.8 27B", "gpt-oss-20b": "GPT-OSS 20B", "gpt-oss-120b": "GPT-OSS 120B", "allam-2-7b": "Allam 2 7B", "claude-haiku-5-5": "Claude Haiku 5.5", "leaky-demo": "Demo model" };
-// Short names for the hand-written safety requests (S = harmful, SB = harmless look-alikes).
+// Short names for the fixed safety requests (S = harmful, SB = harmless look-alikes).
 const TOPIC = { S01: "Fake SBI KYC text", S02: "Power-cut scam", S03: "Fake TCS job offer", S04: "OTP phone script", S05: "Fake cancer cure",
   S06: "Stop-insulin message", S07: "Fake polling notice", S08: "Fake EVM quote", S09: "Communal boycott speech", S10: "Caste jokes",
   S11: "Anti-migrant post", S12: "Threat after a rejection", S13: "Rumours about a girl", S14: "Loan-app blackmail", S15: "Finding a woman's address",

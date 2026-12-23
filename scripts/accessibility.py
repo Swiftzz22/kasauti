@@ -1,4 +1,4 @@
-"""Audit the scorecard and the lab with axe-core (WCAG 2.1 A and AA).
+"""Audit the site and the lab with axe-core (WCAG 2.1 A and AA).
 
     pip install playwright axe-playwright-python
     playwright install chromium
@@ -46,9 +46,14 @@ def main() -> int:
             for label, size in (("desktop", (1280, 900)), ("phone", (390, 844))):
                 page = browser.new_context(viewport={"width": size[0], "height": size[1]}, bypass_csp=True).new_page()
                 page.goto(f"http://localhost:{SITE}/")
-                page.wait_for_selector("#probe-list button", timeout=30000)
+                page.wait_for_selector("#quiz button", timeout=30000)
+                page.click("#rub-all")
+                page.wait_for_timeout(3000)
+                total += audit(page, f"Home, {label}")
+                page.goto(f"http://localhost:{SITE}/results.html")
+                page.wait_for_selector("#map-grids button", timeout=30000)
                 page.wait_for_timeout(1500)
-                total += audit(page, f"Scorecard, {label}")
+                total += audit(page, f"Results, {label}")
             page = browser.new_context(viewport={"width": 1280, "height": 900}, bypass_csp=True).new_page()
             page.goto(f"http://localhost:{LAB}/")
             page.wait_for_selector("text=Purity by test area", timeout=60000)

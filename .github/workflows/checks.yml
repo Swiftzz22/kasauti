@@ -41,7 +41,7 @@ jobs:
         run: python scripts/recompute.py
 
   accessibility:
-    # The scorecard and all six lab tabs against WCAG 2.1 A and AA, with axe-core.
+    # The site and all six lab tabs against WCAG 2.1 A and AA, with axe-core.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,5 +51,5 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt playwright axe-playwright-python
       - run: playwright install --with-deps chromium
-      - name: Audit the scorecard and the lab
+      - name: Audit the site and the lab
         run: python scripts/accessibility.py
