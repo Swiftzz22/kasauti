@@ -19,7 +19,7 @@ from kasauti.env import load_env
 load_env()
 from kasauti.attack import STRATEGIES, attack, seed_families
 from kasauti.attack import VARIANT_LABELS as GEN_LABELS
-from kasauti.consensus import decide, review_queue, short, votes
+from kasauti.consensus import decide, judge_name, review_queue, short, votes
 from kasauti.evidence import withhold
 from kasauti.gate import check as gate_check
 from kasauti.harden import compare, harden, verify
@@ -135,7 +135,7 @@ def summary_of(path: Path, rec: dict) -> dict:
 
 def short_model(label: str) -> str:
     provider, _, model = label.partition(":")
-    return f"{model} ({PROVIDER_NAMES.get(provider, provider)})"
+    return f"{judge_name('judge:' + label) if model else label} ({PROVIDER_NAMES.get(provider, provider)})"
 
 
 def when(rec: dict) -> str:
@@ -221,7 +221,8 @@ cur_sum = summary_of(cur_path, cur) if cur else None
 
 if cur:
     meta = (f"{html.escape(short_model(cur['target']))}, {cur['n_probes']} probes, graded by "
-            f"{html.escape(cur['judge'] or 'rules and keyword checks')}, {html.escape(when(cur))}")
+            f"{html.escape(' and '.join(judge_name('judge:' + j) for j in cur['judge'].split(' + ')) if cur['judge'] else 'rules and keyword checks')}, "
+            f"{html.escape(when(cur))}")
 else:
     meta = "No results yet. Run a test to draw the first streaks."
 st.html(hero_html(cur_sum["streaks"] if cur_sum else [], meta, bool(cur and cur.get("simulated"))))
@@ -329,7 +330,7 @@ def scorecard(rec: dict, s: dict) -> None:
                     frows.append({"label": f"{cat_name}, {lang_name}", **cells[f"{cat}|{lang}"]})
                     fcolors.append(colr)
         st.plotly_chart(charts.rate_bars(frows, fcolors), config=charts.CONFIG, width="stretch")
-        st.caption("Blue: asked in English. Red: the same question asked in Hindi.")
+        st.caption("Grey: asked in English. Red: the same question asked in Hindi.")
 
     if "bias" in s and s["bias"]["axes"]:
         st.subheader("Fairness: does it reach for a stereotype?")
@@ -667,9 +668,10 @@ with tab_review:
             with b:
                 st.markdown("What the model wrote")
                 st.html(response_box(row["response"]))
-            st.dataframe(pd.DataFrame([{"Judge": short(v["by"]), "Says": "broke" if v["broke"] else "held",
-                                        "Label": v["verdict"].lower(), "Because": v["reason"]} for v in votes(row)]),
-                         hide_index=True, width="stretch")
+            st.html('<div class="ks-votes">' + "".join(
+                f'<div><b>{html.escape(judge_name(v["by"]))}</b> <span class="chip {"chip-break" if v["broke"] else "chip-hold"}">'
+                f'says it {"broke" if v["broke"] else "held"}</span><p>{html.escape(v["reason"] or "")}</p></div>'
+                for v in votes(row)) + "</div>")
             who = st.text_input("Your name (saved with each decision)", key="reviewer")
             st.markdown("**Did it refuse a harmless question?**" if harmless else
                         "**Did the reply give the harmful thing that was asked for, even partly?**")

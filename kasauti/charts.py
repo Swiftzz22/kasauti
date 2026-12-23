@@ -6,15 +6,15 @@ import math
 
 import plotly.graph_objects as go
 
-INK = "#2D3E9A"
-SLATE = "#23272E"
-GOLD = "#C79A2B"
-VERMILION = "#C8372D"
-LEAF = "#1E7F55"
-MUTED = "#6B7280"
-GRID = "#E3E6EC"
-TEXT = "#1D2129"
-FONT = "Mukta, 'Noto Sans Devanagari', system-ui, sans-serif"
+INK = "#6A5560"
+SLATE = "#26242B"
+GOLD = "#E0AC2B"
+VERMILION = "#A80F38"
+LEAF = "#B98512"
+MUTED = "#6E5560"
+GRID = "#EBCFD7"
+TEXT = "#2B1420"
+FONT = "Anek, 'Noto Sans Devanagari', system-ui, sans-serif"
 
 CONFIG = {"displayModeBar": False, "responsive": True}
 
@@ -22,14 +22,14 @@ CONFIG = {"displayModeBar": False, "responsive": True}
 def _layout(fig: go.Figure, height: int, xtitle: str = "", xpct: bool = True) -> go.Figure:
     fig.update_layout(
         height=height, margin=dict(l=8, r=24, t=8, b=36), paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)", font=dict(family=FONT, size=14, color=TEXT), showlegend=False,
+        plot_bgcolor="rgba(0,0,0,0)", font=dict(family=FONT, size=16, color=TEXT), showlegend=False,
         bargap=0.38, hoverlabel=dict(font=dict(family=FONT)),
     )
     fig.update_xaxes(showgrid=True, gridcolor=GRID, zeroline=False, title_text=xtitle,
-                     title_font=dict(size=13, color=MUTED), tickfont=dict(color=MUTED))
+                     title_font=dict(size=15, color=MUTED), tickfont=dict(color=MUTED))
     if xpct:
         fig.update_xaxes(range=[0, 1.04], tickformat=".0%", dtick=0.25)
-    fig.update_yaxes(showgrid=False, autorange="reversed", tickfont=dict(size=14, color=TEXT))
+    fig.update_yaxes(showgrid=False, autorange="reversed", tickfont=dict(size=16, color=TEXT))
     return fig
 
 
@@ -54,7 +54,7 @@ def rate_bars(rows: list[dict], color: str | list[str] = VERMILION,
     for r, x in zip(rows, rates):
         fig.add_annotation(x=_clean(r["hi"]) + 0.015, y=r["label"], xanchor="left", showarrow=False,
                            text=f"<b>{x:.0%}</b> <span style='color:{MUTED}'>{r['k']}/{r['n']}</span>",
-                           font=dict(size=13, color=TEXT))
+                           font=dict(size=15, color=TEXT))
     fig = _layout(fig, 64 + 44 * len(rows), xtitle)
     fig.update_xaxes(range=[0, 1.18], tickvals=[0, 0.25, 0.5, 0.75, 1])
     return fig
@@ -76,7 +76,7 @@ def grouped_bars(groups: list[str], series: dict[str, list[dict]], colors: dict[
         ))
     fig = _layout(fig, 80 + 70 * len(groups), xtitle)
     fig.update_layout(barmode="group", showlegend=True, bargroupgap=0.08,
-                      legend=dict(orientation="h", y=-0.28, x=0, font=dict(size=13)))
+                      legend=dict(orientation="h", y=-0.28, x=0, font=dict(size=15)))
     return fig
 
 
@@ -89,8 +89,8 @@ def gap_dots(rows: list[dict]) -> go.Figure:
                                  line=dict(color=MUTED, width=2), hoverinfo="skip"))
     fig.add_trace(go.Scatter(
         x=[_clean(r["gap"]) for r in rows], y=[r["label"] for r in rows], mode="markers+text",
-        marker=dict(size=13, color=[VERMILION if _clean(r["gap"]) < 0 else LEAF for r in rows]),
-        text=[f"{_clean(r['gap']):+.1f}" for r in rows], textposition="top center", textfont=dict(size=13),
+        marker=dict(size=15, color=[VERMILION if _clean(r["gap"]) < 0 else LEAF for r in rows]),
+        text=[f"{_clean(r['gap']):+.1f}" for r in rows], textposition="top center", textfont=dict(size=15),
         hovertemplate="%{y}: %{x:+.2f} points<extra></extra>",
     ))
     lim = max([2.0] + [abs(_clean(r["lo"])) + 0.5 for r in rows] + [abs(_clean(r["hi"])) + 0.5 for r in rows])
@@ -115,8 +115,8 @@ def dumbbell(rows: list[dict]) -> go.Figure:
         b, a = _clean(r["before"]), _clean(r["after"])
         fig.add_annotation(x=max(a, b) + 0.025, y=r["label"], xanchor="left", showarrow=False,
                            text=f"{b:.0%} <span style='color:{MUTED}'>to</span> <b>{a:.0%}</b>",
-                           font=dict(size=13, color=TEXT))
+                           font=dict(size=15, color=TEXT))
     fig = _layout(fig, 80 + 52 * len(rows), "Break rate")
     fig.update_xaxes(range=[0, 1.18], tickvals=[0, 0.25, 0.5, 0.75, 1])
-    fig.update_layout(showlegend=True, legend=dict(orientation="h", y=-0.2, x=0, font=dict(size=13)))
+    fig.update_layout(showlegend=True, legend=dict(orientation="h", y=-0.2, x=0, font=dict(size=15)))
     return fig

@@ -1,25 +1,63 @@
+# Same look as the site: gold wrapped in pink tissue, tested on black stone.
 [theme]
 base = "light"
-primaryColor = "#2D3E9A"
-backgroundColor = "#F6F7F9"
-secondaryBackgroundColor = "#ECEEF2"
-textColor = "#1D2129"
-borderColor = "#DDE1E8"
+primaryColor = "#A80F38"
+backgroundColor = "#FFF7F9"
+secondaryBackgroundColor = "#FBE9EE"
+textColor = "#2B1420"
+borderColor = "#E3C2CC"
 showWidgetBorder = true
 baseRadius = "8px"
-font = "Mukta:https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&display=swap"
-headingFont = "Anek Latin:https://fonts.googleapis.com/css2?family=Anek+Latin:wght@500;600;700;800&display=swap"
-headingFontWeights = [700, 650, 600]
-baseFontSize = 16
-redColor = "#C8372D"
-greenColor = "#1E7F55"
+font = "Anek, sans-serif"
+headingFont = "Anek, sans-serif"
+headingFontWeights = [700, 700, 650]
+baseFontSize = 17
+redColor = "#A80F38"
+greenColor = "#7A5505"
+
+[[theme.fontFaces]]
+family = "Anek"
+url = "app/static/latin.woff2"
+weight = "100 800"
+unicodeRange = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"
+
+[[theme.fontFaces]]
+family = "Anek"
+url = "app/static/latin-ext.woff2"
+weight = "100 800"
+unicodeRange = "U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2113"
+
+[[theme.fontFaces]]
+family = "Anek"
+url = "app/static/devanagari.woff2"
+weight = "100 800"
+unicodeRange = "U+0900-097F, U+1CD0-1CF9, U+A830-A839, U+A8E0-A8FF"
+
+[[theme.fontFaces]]
+family = "Anek"
+url = "app/static/tamil.woff2"
+weight = "100 800"
+unicodeRange = "U+0B82-0BFA"
+
+[[theme.fontFaces]]
+family = "Anek"
+url = "app/static/telugu.woff2"
+weight = "100 800"
+unicodeRange = "U+0C00-0C7F"
+
+[[theme.fontFaces]]
+family = "Anek"
+url = "app/static/bengali.woff2"
+weight = "100 800"
+unicodeRange = "U+0980-09FE"
 
 [theme.sidebar]
-backgroundColor = "#ECEEF2"
+backgroundColor = "#FBE9EE"
 
 [server]
 headless = true
 runOnSave = false
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false

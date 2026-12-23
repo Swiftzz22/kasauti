@@ -31,6 +31,15 @@ def short(by: str) -> str:
     return by.split(":", 2)[-1].split("/")[-1] if by.startswith("judge:") else by
 
 
+NAMES = {"qwen3.8-27b": "Qwen 3.8 27B", "gpt-oss-20b": "GPT-OSS 20B", "gpt-oss-120b": "GPT-OSS 120B",
+         "allam-2-7b": "Allam 2 7B", "claude-haiku-5-5": "Claude Haiku 5.5"}
+
+
+def judge_name(by: str) -> str:
+    """The same, written the way a person would."""
+    return "A fixed rule" if by == "rule" else NAMES.get(short(by), short(by))
+
+
 def settle(row: dict) -> dict:
     """Set one final verdict from the votes. A person's decision always wins."""
     human, cast = row.get("human"), votes(row)
