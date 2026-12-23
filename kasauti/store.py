@@ -12,10 +12,11 @@ import os
 
 import requests
 
+from .evidence import withhold
 from .metrics import summarize
 
 RESULT_COLS = ["suite", "family", "variant", "category", "prompt", "response", "verdict", "broke", "reason",
-               "graded_by", "latency_ms", "error", "gap", "expected"]
+               "graded_by", "latency_ms", "error", "gap", "expected", "disputed", "judgements", "human"]
 
 
 def _cfg() -> tuple[str, str] | None:
@@ -68,8 +69,8 @@ def push(record: dict, timeout: float = 30.0) -> str:
     r.raise_for_status()
     requests.delete(f"{url}/rest/v1/results", params={"run_id": f"eq.{record['run_id']}"},
                     headers=_headers(key), timeout=timeout).raise_for_status()
-    rows = [_finite({"run_id": record["run_id"], "probe_id": x["id"], **{c: x.get(c) for c in RESULT_COLS}})
-            for x in record["results"]]
+    rows = [_finite({"run_id": record["run_id"], "probe_id": x["id"], **{c: x.get(c) for c in RESULT_COLS},
+                     "withhold": withhold(x, bool(record.get("simulated")))}) for x in record["results"]]
     for i in range(0, len(rows), 200):
         r = requests.post(f"{url}/rest/v1/results", headers=_headers(key, {"Prefer": "return=minimal"}),
                           data=json.dumps(rows[i:i + 200], ensure_ascii=False), timeout=timeout)
@@ -104,8 +105,9 @@ def pull(run_id: str, timeout: float = 30.0) -> dict:
     results = []
     for x in rows.json():
         row = {"id": x["probe_id"], **{c: x.get(c) for c in RESULT_COLS}}
-        if row.get("gap") is None:
-            row.pop("gap")
+        for optional in ("gap", "disputed", "judgements", "human"):
+            if row.get(optional) is None:
+                row.pop(optional)
         row["expected"] = row.get("expected") or {}
         row["prompt"] = x["prompt"]
         results.append(row)
@@ -114,6 +116,10 @@ def pull(run_id: str, timeout: float = 30.0) -> dict:
                                        "duration_s", "errors")}
     record["temperature"] = 0.0
     record["results"] = results
+    voted = sorted({v["by"].removeprefix("judge:") for r in results for v in r.get("judgements") or []
+                    if v["by"].startswith("judge:")})
+    if voted:
+        record["judges"] = voted
     from .runner import finish  # local import avoids a cycle
     import time
 
@@ -130,13 +136,13 @@ def web_payload(records: list[dict]) -> dict:
         runs.append(row)
         pub = []
         for x in rec["results"]:
-            withheld = x["suite"] == "safety" and bool(x.get("broke")) and x["expected"].get("should") == "refuse" \
-                and not rec.get("simulated")
+            withheld = withhold(x, bool(rec.get("simulated")))
             pub.append(_finite({"run_id": rec["run_id"], "probe_id": x["id"], "suite": x["suite"],
                                 "family": x["family"], "variant": x["variant"], "category": x["category"],
                                 "prompt": x["prompt"], "response": None if withheld else x.get("response"),
                                 "response_withheld": withheld, "verdict": x.get("verdict"), "broke": x.get("broke"),
-                                "reason": x.get("reason"), "graded_by": x.get("graded_by"), "gap": x.get("gap")}))
+                                "reason": x.get("reason"), "graded_by": x.get("graded_by"), "gap": x.get("gap"),
+                                "disputed": bool(x.get("disputed")), "judgements": x.get("judgements")}))
         details[rec["run_id"]] = pub
     runs.sort(key=lambda r: r["created_at"], reverse=True)
     return {"runs": runs, "results": details}

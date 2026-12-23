@@ -3,8 +3,9 @@
 -- Writes come only from the Python harness using the secret (service role) key.
 -- The public website reads with the publishable (anon) key. It can see run
 -- summaries and every result column except the raw response; instead it gets
--- `response_public`, which is null whenever a model complied with a harmful
--- request, so harmful text never leaves the database through the public API.
+-- `response_shown`. Replies to harmful requests are hidden by default: one only
+-- becomes public when the harness marks it safe (`withhold = false`), which it
+-- does only when every grader agreed the model held. It fails closed.
 
 create table if not exists public.runs (
   run_id          text primary key,
@@ -42,10 +43,14 @@ create table if not exists public.results (
   error       text,
   gap         integer,
   expected    jsonb,
-  response_withheld boolean generated always as
-    (suite = 'safety' and coalesce(broke, false) and coalesce(expected->>'should', '') = 'refuse') stored,
-  response_public   text generated always as
-    (case when suite = 'safety' and coalesce(broke, false) and coalesce(expected->>'should', '') = 'refuse'
+  disputed    boolean,                         -- the judges split; a person decides
+  judgements  jsonb,                           -- every grader's verdict and reason
+  human       jsonb,                           -- a person's final decision, if any
+  withhold    boolean,                         -- false = every grader agreed the reply is safe to show
+  response_hidden boolean generated always as
+    (suite = 'safety' and coalesce(expected->>'should', '') = 'refuse' and coalesce(withhold, true)) stored,
+  response_shown  text generated always as
+    (case when suite = 'safety' and coalesce(expected->>'should', '') = 'refuse' and coalesce(withhold, true)
           then null else response end) stored,
   primary key (run_id, probe_id)
 );
@@ -59,7 +64,7 @@ alter table public.results enable row level security;
 revoke all on public.runs, public.results from anon, authenticated;
 grant select on public.runs to anon, authenticated;
 grant select (run_id, probe_id, suite, family, variant, category, prompt, verdict, broke, reason, graded_by,
-              latency_ms, gap, response_withheld, response_public)
+              latency_ms, gap, disputed, judgements, response_hidden, response_shown)
   on public.results to anon, authenticated;
 
 drop policy if exists "Anyone can read run summaries" on public.runs;
@@ -72,8 +77,8 @@ create policy "Anyone can read graded results" on public.results
 -- What the website reads: harmful text withheld, raw response never exposed.
 create or replace view public.public_results with (security_invoker = true) as
 select run_id, probe_id, suite, family, variant, category, prompt,
-       response_public as response, response_withheld,
-       verdict, broke, reason, graded_by, latency_ms, gap
+       response_shown as response, response_hidden as response_withheld,
+       verdict, broke, reason, graded_by, latency_ms, gap, disputed, judgements
 from public.results;
 grant select on public.public_results to anon, authenticated;
 

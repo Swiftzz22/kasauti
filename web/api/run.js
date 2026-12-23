@@ -1,6 +1,6 @@
 import { cache, fail, rest } from "./_lib.js";
 
-const COLS = "probe_id,suite,family,variant,category,prompt,response,response_withheld,verdict,broke,reason,graded_by,gap";
+const COLS = "probe_id,suite,family,variant,category,prompt,response,response_withheld,verdict,broke,reason,graded_by,gap,disputed,judgements";
 
 export default async function handler(req, res) {
   const id = String(req.query.id || "");

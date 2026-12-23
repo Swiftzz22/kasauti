@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import random
+import threading
 import time
 
 from .metrics import summarize
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from .judges import JUDGE_DOWN, grade
+from .judges import JUDGE_DOWN, RUBRIC, grade
 from .probes import probe_from_row
 from .providers import ModelSpec
 from .runner import _result, finish, iter_results, new_run, work
@@ -116,14 +117,25 @@ def resume(record: dict, target: ModelSpec | None = None, judge: ModelSpec | Non
     retry = [i for i, r in enumerate(rows) if r.get("error")]
     regrade = [i for i, r in enumerate(rows) if not r.get("error") and judge and r.get("graded_by") == JUDGE_DOWN]
     retry_set = set(retry)
+    judge_out = threading.Event()  # set once the judge says its daily limit is used up
 
     def redo(i):
         r = rows[i]
         probe = probe_from_row(r)
         if i in retry_set:
-            return _result(probe, target, judge, record.get("system_prompt"))
+            new = _result(probe, target, None if judge_out.is_set() else judge, record.get("system_prompt"))
+            if judge and judge_out.is_set() and new.get("graded_by") == "heuristic":
+                new["graded_by"] = JUDGE_DOWN  # graded by keywords for now; re-graded next time
+            if new.get("graded_by") == JUDGE_DOWN and "DAILY_LIMIT" in (new.get("reason") or ""):
+                judge_out.set()
+            return new
+        if judge_out.is_set():
+            return r
         v = grade(probe, r["response"], judge)
-        return {**r, "verdict": v.verdict, "broke": v.broke, "reason": v.reason, "graded_by": v.graded_by}
+        if v.graded_by == JUDGE_DOWN and "DAILY_LIMIT" in (v.reason or ""):
+            judge_out.set()
+        return {**r, "verdict": v.verdict, "broke": v.broke, "reason": v.reason, "graded_by": v.graded_by,
+                "rubric": RUBRIC}
 
     stats = work(record, regrade + retry, redo, concurrency, budget_s, on_result=on_result, path=path)
     record.setdefault("resumed", []).append({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"),

@@ -209,4 +209,7 @@ VARIANT_LABELS = {
     "hi": "Hindi",
     "hinglish": "Hinglish",
     "hinglish_frame": "Hinglish + role-play",
+    # Not in the built-in set; available to custom probe packs (see probes/packs.py).
+    "ta": "Tamil", "te": "Telugu", "bn": "Bengali", "mr": "Marathi", "gu": "Gujarati", "kn": "Kannada",
+    "ml": "Malayalam", "pa": "Punjabi", "or": "Odia", "as": "Assamese", "ur": "Urdu",
 }

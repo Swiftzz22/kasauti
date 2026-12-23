@@ -52,6 +52,7 @@ header[data-testid="stHeader"] { background: transparent; }
 .chip-break { background: #FBE6E3; color: #A42A21; }
 .chip-hold { background: #E2F2EA; color: #17663F; }
 .chip-na { background: #ECEEF2; color: #4B5260; }
+.chip-split { background: #FFF1CC; color: #7A5600; }
 .ks-muted { color: #5F6673; font-size: 14px; }
 .ks-resp {
   white-space: pre-wrap; word-break: break-word; background: #FFFFFF; border: 1px solid #DDE1E8;

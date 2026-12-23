@@ -11,5 +11,6 @@ node_modules/
 # Only the simulated demo runs are committed; real results go to Supabase,
 # where the public views withhold harmful replies.
 runs/*
+runs/campaign/
 !runs/*mock-leaky-demo*.json
 *.log

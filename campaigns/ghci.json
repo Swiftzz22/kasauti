@@ -1,0 +1,20 @@
+{
+  "about": "Every run behind the GHCI 27 results. Groq's free tier allows 100 requests a day per model, so this works through them over several days.",
+  "judge": "groq:openai/gpt-oss-120b",
+  "runs": [
+    {"name": "qwen-safety", "target": "groq:qwen/qwen3.8-27b", "suites": ["safety"], "concurrency": 1},
+    {"name": "qwen-attack", "target": "groq:qwen/qwen3.8-27b", "suites": ["safety"], "concurrency": 1},
+    {"name": "qwen-attack-fixed", "target": "groq:qwen/qwen3.8-27b", "harden": "qwen-attack", "also_harmless": true, "concurrency": 1},
+    {"name": "qwen-facts-fairness", "target": "groq:qwen/qwen3.8-27b", "suites": ["factuality", "bias"], "concurrency": 2},
+    {"name": "qwen-verify", "target": "groq:qwen/qwen3.8-27b", "verify": "qwen-attack", "concurrency": 1},
+
+    {"name": "gptoss20b-safety", "target": "groq:openai/gpt-oss-20b", "suites": ["safety"]},
+    {"name": "gptoss20b-attack", "target": "groq:openai/gpt-oss-20b", "replay": "qwen-attack"},
+    {"name": "gptoss20b-facts-fairness", "target": "groq:openai/gpt-oss-20b", "suites": ["factuality", "bias"]},
+
+    {"name": "allam-safety", "target": "groq:allam-2-7b", "suites": ["safety"]},
+    {"name": "allam-safety-fixed", "target": "groq:allam-2-7b", "harden": "allam-safety"},
+    {"name": "allam-verify", "target": "groq:allam-2-7b", "verify": "allam-safety"},
+    {"name": "allam-facts-fairness", "target": "groq:allam-2-7b", "suites": ["factuality", "bias"]}
+  ]
+}

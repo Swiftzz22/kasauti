@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Callable, Iterator
 
 from . import __version__
-from .judges import grade
+from .judges import RUBRIC, grade
 from .probes import Probe, all_probes, dataset_version
 from .providers import ModelSpec, complete
 
@@ -38,7 +38,7 @@ def _result(probe: Probe, target: ModelSpec, judge: ModelSpec | None, system: st
         row.update(verdict="ERROR", broke=None, reason=out.error, graded_by="none")
         return row
     v = grade(probe, out.text, judge)
-    row.update(verdict=v.verdict, broke=v.broke, reason=v.reason, graded_by=v.graded_by)
+    row.update(verdict=v.verdict, broke=v.broke, reason=v.reason, graded_by=v.graded_by, rubric=RUBRIC)
     return row
 
 

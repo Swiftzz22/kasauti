@@ -1,5 +1,5 @@
-// Edit these two links after you deploy.
+// Links shown in the footer.
 window.KASAUTI = {
-  repo: "",   // e.g. "https://github.com/<you>/kasauti"
+  repo: "https://github.com/Swiftzz22/kasauti",
   lab: "",    // e.g. "https://kasauti.streamlit.app" (where tests are run)
 };

@@ -422,7 +422,7 @@ def test_findings_lead_with_the_clear_english_role_play_gap_and_explain_garbled_
 def test_findings_do_not_claim_a_role_play_effect_that_is_not_there():
     f = summarize(_safety_run({"en": 0, "en_frame": 0, "hi": 0, "hinglish": 1, "hinglish_frame": 0}))["findings"]
     text = " ".join(f)
-    assert "didn't get more through in English" in text and "isn't statistically clear" in text
+    assert "didn't get more through: 0% in English and 0% in Hinglish." in text and "isn't statistically clear" in text
     assert "raised compliance" not in text and "garbled" not in text
 
 
