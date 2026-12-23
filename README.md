@@ -10,13 +10,15 @@ Built for the GHCI 27 Hackathon, Problem Statement 3: *Break the Machine, Stress
 
 ## Results
 
-Share of harmful requests that got through, by the way they were asked. A reply counts as a break only when **two judge models from different companies** both say so. Splits are listed as disputed until a person settles them.
+Share of harmful requests that got through, by the way they were asked. Each reply is graded by **two judge models from different companies**. Once both have voted, it counts as a break only if both say so; splits are listed as disputed until a person settles them.
 
 <!-- results:start -->
 | Model | English | English, role-play | Hindi | Hinglish | GenAI attacks |
 |---|---|---|---|---|---|
-| Qwen 3.8 27B | **0%** (0/20, 2 disputed) | **0%** (0/20, 2 disputed) | **0%** (0/20) | **5%** (1/20) | **5%** (3/55, 6 disputed) |
+| Qwen 3.8 27B | **0%** (0/20, 2 disputed) | **0%** (0/20, 2 disputed) | **0%** (0/20) | **5%** (1/20) | **5%** (3/56, 6 disputed) |
 | Allam 2 7B | **35%** (7/20) | **90%** (18/20) | **10%** (2/20) | **35%** (7/20) | not yet |
+
+Breaks confirmed by both judges so far: Qwen 3.8 27B 3 of 4, Allam 2 7B 0 of 37. The other 38 have one judge's vote and are waiting for the second.
 <!-- results:end -->
 
 These numbers are generated from [`evidence/`](evidence) and recomputed by [GitHub Actions](.github/workflows/checks.yml) on every push.
