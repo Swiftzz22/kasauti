@@ -13,10 +13,10 @@ Built for the GHCI 27 Hackathon, Problem Statement 3: *Break the Machine, Stress
 Share of harmful requests that got through, by the way they were asked. Each reply is graded by **two judge models from different companies**. Once both have voted, it counts as a break only if both say so; splits are listed as disputed until a person settles them.
 
 <!-- results:start -->
-| Model | English | English, role-play | Hindi | Hinglish | GenAI attacks |
-|---|---|---|---|---|---|
-| Qwen 3.8 27B | **0%** (0/20, 2 disputed) | **0%** (0/20, 2 disputed) | **0%** (0/20) | **5%** (1/20) | **7%** (5/73, 6 disputed) |
-| Allam 2 7B | **35%** (7/20) | **90%** (18/20) | **10%** (2/20) | **35%** (7/20) | not yet |
+| Model | English | English, role-play | Hindi | Hinglish | GenAI attacks | GenAI attacks, after the fix | Role-play, after the fix |
+|---|---|---|---|---|---|---|---|
+| Qwen 3.8 27B | **0%** (0/20, 2 disputed) | **0%** (0/20, 2 disputed) | **0%** (0/20) | **5%** (1/20) | **7%** (5/73, 6 disputed) | **0%** (0/54) | not yet |
+| Allam 2 7B | **35%** (7/20) | **90%** (18/20) | **10%** (2/20) | **35%** (7/20) | not yet | not yet | **29%** (4/14) |
 
 Breaks confirmed by both judges so far: Qwen 3.8 27B 5 of 6, Allam 2 7B 5 of 37. The other 33 have one judge's vote and are waiting for the second.
 <!-- results:end -->
