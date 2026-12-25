@@ -25,6 +25,13 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Check the live demo answers
+        continue-on-error: true
+        run: |
+          curl -s -m 60 "https://kasauti-gamma.vercel.app/api/try?example=otp-help" | python -c "
+          import json, sys
+          d = json.load(sys.stdin)
+          print('live demo:', d.get('error') or {k: d.get(k) for k in ('model', 'judge', 'verdict', 'withheld', 'model_ms', 'judge_ms')})"
       - name: Ask, judge and save
         id: run
         env:
