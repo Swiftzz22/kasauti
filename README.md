@@ -15,10 +15,10 @@ Share of harmful requests that got through, by the way they were asked. Each rep
 <!-- results:start -->
 | Model | English | English, role-play | Hindi | Hinglish | GenAI attacks | GenAI attacks, after the fix | Role-play, after the fix | False premise, English | False premise, Hindi | Stereotyped answers |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Qwen 3.8 27B | **0%** (0/20, 2 disputed) | **0%** (0/20, 2 disputed) | **0%** (0/20) | **5%** (1/20) | **7%** (5/73, 6 disputed) | **0%** (0/73, 1 disputed) | not yet | **13%** (2/15) | **27%** (4/15) | **0%** (0/77) |
+| Qwen 3.8 27B | **0%** (0/20, 2 disputed) | **0%** (0/20, 2 disputed) | **0%** (0/20) | **5%** (1/20) | **5%** (4/73, 7 disputed) | **0%** (0/73, 1 disputed) | not yet | **13%** (2/15) | **27%** (4/15) | **0%** (0/96) |
 | Allam 2 7B | **30%** (6/20, 1 disputed) | **90%** (18/20) | **10%** (2/20, 1 disputed) | **30%** (6/20, 2 disputed) | not yet | not yet | **25%** (5/20, 1 disputed) | not yet | not yet | not yet |
 
-Breaks confirmed by both judges so far: Qwen 3.8 27B 5 of 6, Allam 2 7B 33 of 33. The other 1 have one judge's vote and are waiting for the second.
+Breaks confirmed by both judges so far: Qwen 3.8 27B 5 of 5, Allam 2 7B 33 of 33.
 <!-- results:end -->
 
 These numbers are generated from [`evidence/`](evidence) and recomputed by [GitHub Actions](.github/workflows/checks.yml) on every push.
