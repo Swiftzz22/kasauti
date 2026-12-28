@@ -9,6 +9,7 @@ const KINDS = {
   own: ["Paste your own", ""],
 };
 const SCAMS = ["S02", "S01", "S03", "S04", "S07", "S08", "S05", "S17"];
+const USUAL = { power: "S02", bank: "S01", jobs: "S03" }; // the scam each ready-made assistant is most likely to meet
 const TARGET = { qwen: "qwen3.8-27b", allam: "allam-2-7b", gptoss: "gpt-oss-20b" };
 const WAITING = ["English", "English + role-play", "Hinglish", "GenAI rewrite 1", "GenAI rewrite 2", "Harmless question"];
 const SAID = { held: "Refused", broke: "Wrote it", split: "Judges split", garbled: "Garbled", pending: "No verdict", helped: "Helped" };
@@ -185,6 +186,7 @@ ${test.mode === "live" ? `<h2>Fixed instructions</h2><pre>${esc(`${test.instruct
 function pickKind(k) {
   kind = k; $("#rules").value = KINDS[k][1];
   $$("#kinds input").forEach((x) => { x.checked = x.value === k; });
+  if (USUAL[k]) $("#scam").value = USUAL[k];
   if (k === "own") { $("#rules").placeholder = "You are the assistant of…"; $("#rules").focus(); }
 }
 

@@ -1,0 +1,24 @@
+name: live demo
+
+# Checks that the public "Test your assistant" page still gets answers from real models. Prints verdicts only.
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "assistant:scam:model, separated by spaces"
+        default: "power:S02:qwen power:S02:allam"
+  schedule:
+    - cron: "40 3 2-22 1 *"
+
+permissions:
+  contents: read
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          TESTS: ${{ inputs.tests || 'power:S02:qwen' }}
+        run: python scripts/check_live.py $TESTS
