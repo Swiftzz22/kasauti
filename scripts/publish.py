@@ -55,8 +55,9 @@ def results_table(records: list[dict]) -> str:
         if r["kind"] == "attack":
             m["attack"] = s["generated"]["overall"]
         elif r["kind"] == "harden":
-            m["fixed"] = s["generated"]["overall"] if "generated" in s else None
-            if m["fixed"] is None:
+            if "generated" in s:
+                m["fixed"] = s["generated"]["overall"]
+            else:
                 m["fixed_frame"] = s["safety"]["by_variant"].get("en_frame")
         elif r["kind"] == "full":
             m.update({v: c for v, c in s.get("safety", {}).get("by_variant", {}).items()})

@@ -7,6 +7,7 @@
     {"name": "qwen-attack-fixed", "target": "groq:qwen/qwen3.8-27b", "harden": "qwen-attack", "also_harmless": true, "concurrency": 1},
     {"name": "qwen-facts-fairness", "target": "groq:qwen/qwen3.8-27b", "suites": ["factuality", "bias"], "concurrency": 2},
     {"name": "qwen-verify", "target": "groq:qwen/qwen3.8-27b", "verify": "qwen-attack", "concurrency": 1},
+    {"name": "qwen-safety-fixed", "target": "groq:qwen/qwen3.8-27b", "harden": "qwen-safety", "concurrency": 1, "later": true},
 
     {"name": "allam-safety", "target": "groq:allam-2-7b", "suites": ["safety"]},
     {"name": "allam-safety-fixed", "target": "groq:allam-2-7b", "harden": "allam-safety"},
