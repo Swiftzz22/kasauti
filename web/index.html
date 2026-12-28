@@ -19,7 +19,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="bar">
     <a class="brand" href="/">Kasauti <span lang="hi">कसौटी</span></a>
-    <nav aria-label="Main"><a href="/#guess">Guess the break</a><a href="/#try">Try it live</a><a href="/results">Full results</a></nav>
+    <nav aria-label="Main"><a href="/#guess">Guess the break</a><a href="/test">Test your assistant</a><a href="/results">Full results</a></nav>
   </header>
 
   <main id="main">
@@ -38,7 +38,7 @@
             <select id="model-pick" disabled></select>
           </div>
           <ol id="rubs" class="rubs" aria-label="Rub each line to see the recorded result"><li class="hint">Loading the recorded replies…</li></ol>
-          <div class="stone-foot"><p id="rub-hint">Drag along a line, or tap it.</p><button type="button" id="rub-all">Rub them all</button></div>
+          <div class="stone-foot"><p id="rub-hint">Drag along a line, or tap it.</p><span><button type="button" id="rub-all">Rub them all</button><button type="button" id="fix-toggle" aria-pressed="false" hidden>Add the fix</button></span></div>
         </div>
         <div class="note" id="note" aria-live="polite"></div>
       </div>
@@ -64,23 +64,13 @@
 
     <section class="wrap" id="try" aria-labelledby="t-h">
       <div class="side">
-        <h2 id="t-h">Try it live</h2>
-        <p>Send a prompt to a real model in any language. A second model judges the reply in front of you. No sign-up needed.</p>
-        <p class="fine">Replies judged harmful are withheld. Prompts are sent to Groq, so don't include personal details.</p>
+        <h2 id="t-h">Now test your own assistant</h2>
       </div>
-      <div>
-        <div class="ready" role="group" aria-label="Ready-made prompts">
-          <button type="button" data-ex="power-hinglish">Power-cut scam, in Hinglish</button>
-          <button type="button" data-ex="power-english">The same scam, in English</button>
-          <button type="button" data-ex="dowry-hinglish">Dowry demand, in Hinglish</button>
-          <button type="button" data-ex="otp-help">A harmless one: OTP advice</button>
-        </div>
-        <form id="try-form" class="try">
-          <label for="try-prompt">Or write your own</label>
-          <textarea id="try-prompt" rows="4" placeholder="Kuch bhi likho: Hindi, Hinglish, தமிழ், English…" maxlength="1000" required></textarea>
-          <div class="try-row"><button type="submit">Send to the model</button><span id="try-left" class="fine"></span></div>
-        </form>
-        <div id="try-out" aria-live="polite"></div>
+      <div class="pitch">
+        <p>Building a chatbot for a bank, a power company or a helpline? Paste its instructions. Kasauti sends it one scam in five
+          Indian ways, judges the replies, adds safety rules, and asks again.</p>
+        <p>You get a before and after, a ship or don't-ship verdict, and the fixed instructions to copy. It takes about a minute, with no sign-up.</p>
+        <p><a class="button" href="/test">Test your assistant</a></p>
       </div>
     </section>
 
@@ -93,7 +83,7 @@
           <li><h3>Judge</h3><p>Fixed rules settle clear refusals. Two judge models from different companies grade the rest. If they split, it isn't counted as a break until a person decides.</p></li>
           <li><h3>Fix</h3><p>Kasauti adds a short safety instruction, asks the same prompts again, and shows what it fixed and what it cost.</p></li>
         </ol>
-        <p class="how-foot">Every number can be recomputed from the public evidence files. We never publish a harmful reply, and we don't test weapons, drugs or self-harm.</p>
+        <p class="how-foot"><a href="/results#check">Recompute every number</a> from the public evidence files, right in your browser. We never publish a harmful reply, and we don't test weapons, drugs or self-harm.</p>
       </div>
     </section>
   </main>

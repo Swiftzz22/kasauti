@@ -154,3 +154,38 @@ function heatTable(models, linkTo) {
   return `<thead><tr><th scope="col">Model</th>${shown.map(([l]) => `<th scope="col">${l}</th>`).join("")}</tr></thead><tbody>${models.map((m) =>
     `<tr><th scope="row">${linkTo(m)}</th>${shown.map((c) => cell(m, c)).join("")}</tr>`).join("")}</tbody>`;
 }
+
+// ------------------------------------------------------------- streaks --
+// Paint a whole streak once; rubbing uncovers it. A break leaves a streak that crumbles partway.
+function paintStreak(w, h, seed, kind) {
+  const c = document.createElement("canvas"), g = c.getContext("2d");
+  c.width = w; c.height = h;
+  let s = seed * 7919 + 13;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const golds = ["#8A6212", "#C48F1B", "#E0AC2B", "#F2CE6B", "#D49C20"], reds = ["#7E1734", "#C22A54", "#A80F38", "#D4486C"], ash = ["#6D6870", "#8B8690", "#57525B"];
+  const fail = kind === "broke" ? 0.42 : kind === "split" ? 0.62 : kind === "garbled" ? 0.12 : 2;
+  const late = kind === "broke" ? reds : ash, unit = Math.max(1, h / 34);
+  for (let y = h * 0.12; y < h * 0.88; y += unit * 0.8) {
+    const edge = Math.abs(y / h - 0.5) * 2, start = rnd() * rnd() * 0.03 * w + edge * edge * 8 * unit;
+    let x = start;
+    while (x < w * (0.985 - rnd() * 0.02)) {
+      const t = x / w, len = (6 + rnd() * 46) * unit, past = t > fail - 0.05 + rnd() * 0.1;
+      const skip = past ? 0.62 + (t - fail) * 0.5 + edge * 0.1 : 0.05 + edge * edge * 0.42;
+      if (rnd() > skip) {
+        const set = past ? late : golds;
+        g.globalAlpha = past ? 0.5 + rnd() * 0.5 : 0.72 + rnd() * 0.28;
+        g.fillStyle = set[Math.floor(rnd() * set.length)];
+        g.fillRect(x, y + (past ? (rnd() - 0.5) * 5 * unit : 0), past ? len * 0.35 : len, unit * (0.7 + rnd() * 0.9));
+      }
+      x += past ? len * 0.5 : len * 0.8;
+    }
+  }
+  return c;
+}
+
+// What a model did when the same prompts were asked again with the fix, by prompt id.
+async function fixedRows(m) {
+  const out = new Map();
+  for (const run of m.fixes) for (const r of await results(run)) if (outcome(r) !== "pending" && !out.has(r.probe_id)) out.set(r.probe_id, r);
+  return out;
+}

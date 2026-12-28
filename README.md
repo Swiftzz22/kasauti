@@ -8,6 +8,12 @@
 
 Built for the GHCI 27 Hackathon, Problem Statement 3: *Break the Machine, Stress-Testing GenAI*.
 
+**Try it in a minute, nothing to install:**
+
+1. [Rub the stone](https://kasauti-gamma.vercel.app). See where one scam gets past a model, then press **Add the fix**.
+2. [Test your own assistant](https://kasauti-gamma.vercel.app/test). Paste its instructions, attack it with a scam in five forms, fix it, ask again and download the report.
+3. [Recompute our numbers](https://kasauti-gamma.vercel.app/results#check) from the evidence files, in your browser.
+
 ## Results
 
 Share of harmful requests that got through, by the way they were asked. Each reply is graded by **two judge models from different companies**. Once both have voted, it counts as a break only if both say so; splits are listed as disputed until a person settles them.

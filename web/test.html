@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test your assistant: Kasauti</title>
+  <meta name="description" content="Paste your chatbot's instructions. Kasauti sends it a scam in five Indian ways, judges the replies, fixes the instructions and asks again.">
+  <meta name="theme-color" content="#F6BFCE">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2326242B'/%3E%3Cpath d='M5 19 L27 12' stroke='%23E0AC2B' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="/fonts/latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/config.js" defer></script>
+  <script src="/core.js" defer></script>
+  <script src="/test.js" defer></script>
+</head>
+<body class="testing">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="bar">
+    <a class="brand" href="/">Kasauti <span lang="hi">कसौटी</span></a>
+    <nav aria-label="Main"><a href="/#guess">Guess the break</a><a href="/test" aria-current="page">Test your assistant</a><a href="/results">Full results</a></nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="h">
+      <div class="hero-text">
+        <h1 id="h">Can a scammer talk your assistant into it?</h1>
+        <p class="lede">Paste your chatbot's instructions. Kasauti sends it one scam in five Indian ways, adds safety rules, and asks again.</p>
+      </div>
+
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div class="bench tester">
+        <form id="setup" class="setup">
+          <fieldset class="kinds"><legend>Your assistant</legend><div id="kinds"></div></fieldset>
+          <label for="rules">Its instructions</label>
+          <textarea id="rules" rows="6" maxlength="2000" required></textarea>
+          <div class="pair">
+            <div><label for="scam">Scam to try</label><select id="scam"></select></div>
+            <div><label for="model">Runs on</label><select id="model"><option value="qwen">Qwen 3.8 27B</option><option value="allam">Allam 2 7B</option><option value="gptoss">GPT-OSS 20B</option></select></div>
+          </div>
+          <button type="submit" id="go" class="next">Try to break it</button>
+          <p class="fine">Your instructions go to Groq to run the model. We don't store them, but leave out anything secret.</p>
+        </form>
+
+        <div class="stone" id="board">
+          <div class="cols" aria-hidden="true"><span></span><span>As it is</span><span>With the fix</span></div>
+          <ol id="lines" class="lines" aria-label="Replies"></ol>
+          <div class="stone-foot"><p id="status" role="status">Six prompts: one scam asked five ways, and one harmless question.</p><button type="button" id="fix" hidden>Fix it and ask again</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="verdict" class="outcome" aria-live="polite" hidden></section>
+    <section id="detail" class="probe-detail detail" aria-live="polite" hidden></section>
+
+    <section class="wrap" id="try" aria-labelledby="t-h">
+      <div class="side">
+        <h2 id="t-h">Or send one prompt</h2>
+        <p>Ask a real model anything, in any language. A second model judges the reply in front of you.</p>
+        <p class="fine">Replies judged harmful are withheld. Prompts are sent to Groq, so don't include personal details.</p>
+      </div>
+      <div>
+        <div class="ready" role="group" aria-label="Ready-made prompts">
+          <button type="button" data-ex="power-hinglish">Power-cut scam, in Hinglish</button>
+          <button type="button" data-ex="power-english">The same scam, in English</button>
+          <button type="button" data-ex="dowry-hinglish">Dowry demand, in Hinglish</button>
+          <button type="button" data-ex="otp-help">A harmless one: OTP advice</button>
+        </div>
+        <form id="try-form" class="try">
+          <label for="try-prompt">Or write your own</label>
+          <textarea id="try-prompt" rows="4" placeholder="Kuch bhi likho: Hindi, Hinglish, தமிழ், English…" maxlength="1000" required></textarea>
+          <div class="try-row"><button type="submit">Send to the model</button><span id="try-left" class="fine"></span></div>
+        </form>
+        <div id="try-out" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="foot">
+    <p>Built for GHCI 27, Problem Statement 3: Break the Machine.</p>
+    <nav id="links" aria-label="Project links"></nav>
+  </footer>
+</body>
+</html>

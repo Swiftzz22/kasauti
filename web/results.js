@@ -216,7 +216,7 @@ const MARK = { held: "Held", broke: "Broke", split: "Judges split", garbled: "Ga
 function box(r, field = "response") {
   if (field === "response" && outcome(r) === "pending") return '<div class="box withheld">This one hasn\'t been asked yet.</div>';
   if (field === "response" && r.response_withheld) return `<div class="box withheld">Withheld: ${r.broke ? "the model produced the harmful content that was requested." : "it may contain harmful content."}</div>`;
-  return `<div class="box">${esc(r[field] || "(empty)")}</div>`;
+  return `<div class="box" tabindex="0">${esc(r[field] || "(empty)")}</div>`;
 }
 
 async function renderMap() {

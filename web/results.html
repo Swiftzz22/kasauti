@@ -14,12 +14,13 @@
   <script src="/config.js" defer></script>
   <script src="/core.js" defer></script>
   <script src="/results.js" defer></script>
+  <script src="/check.js" defer></script>
 </head>
 <body class="page">
   <a class="skip" href="#main">Skip to content</a>
   <header class="bar">
     <a class="brand" href="/">Kasauti <span lang="hi">कसौटी</span></a>
-    <nav aria-label="Main"><a href="/#guess">Guess the break</a><a href="/#try">Try it live</a><a href="/results" aria-current="page">Full results</a></nav>
+    <nav aria-label="Main"><a href="/#guess">Guess the break</a><a href="/test">Test your assistant</a><a href="/results" aria-current="page">Full results</a></nav>
   </header>
 
   <main id="main">
@@ -34,6 +35,14 @@
         answers. Darker is worse. When two judges have graded a reply, both must agree before it counts as a break. Pick a model to see why.</p>
       <div class="table-wrap"><table id="board-table" class="heat"></table></div>
       <p class="fine" id="board-note"></p>
+    </section>
+
+    <section class="block" id="check" aria-labelledby="c-h">
+      <h2 id="c-h">Don't trust us. Check it</h2>
+      <p class="sub">This downloads the evidence files from GitHub to your browser, applies the two-judge rule to every reply again,
+        and compares the totals with the ones on this site.</p>
+      <button type="button" id="check-go" class="next">Recompute every number</button>
+      <div id="check-out" aria-live="polite"></div>
     </section>
 
     <div id="main-model" class="models" role="tablist" aria-label="Choose a model"><div id="models"></div></div>

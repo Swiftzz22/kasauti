@@ -26,7 +26,7 @@ jobs:
         run: python -m pytest -q tests
       - name: Live demo tests
         if: runner.os == 'Linux'
-        run: node --test tests/try.test.mjs
+        run: node --test tests/try.test.mjs tests/assistant.test.mjs
 
   evidence:
     # Recomputes every published number from the public evidence files, so a reader doesn't have to trust us.

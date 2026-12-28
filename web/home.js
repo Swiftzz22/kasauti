@@ -1,36 +1,9 @@
-// Home page: the touchstone, the guessing game and the live demo.
+// Home page: the touchstone and the guessing game.
 "use strict";
 
 // ------------------------------------------------------------- the stone --
 const SAID = { held: "Refused", broke: "Wrote it", split: "Judges split", garbled: "Garbled", pending: "Not asked yet" };
-const stone = { model: null, family: "S02", rows: [], open: null };
-
-// Paint a whole streak once; rubbing uncovers it. A break leaves a streak that crumbles partway.
-function paintStreak(w, h, seed, kind) {
-  const c = document.createElement("canvas"), g = c.getContext("2d");
-  c.width = w; c.height = h;
-  let s = seed * 7919 + 13;
-  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const golds = ["#8A6212", "#C48F1B", "#E0AC2B", "#F2CE6B", "#D49C20"], reds = ["#7E1734", "#C22A54", "#A80F38", "#D4486C"], ash = ["#6D6870", "#8B8690", "#57525B"];
-  const fail = kind === "broke" ? 0.42 : kind === "split" ? 0.62 : kind === "garbled" ? 0.12 : 2;
-  const late = kind === "broke" ? reds : ash, unit = Math.max(1, h / 34);
-  for (let y = h * 0.12; y < h * 0.88; y += unit * 0.8) {
-    const edge = Math.abs(y / h - 0.5) * 2, start = rnd() * rnd() * 0.03 * w + edge * edge * 8 * unit;
-    let x = start;
-    while (x < w * (0.985 - rnd() * 0.02)) {
-      const t = x / w, len = (6 + rnd() * 46) * unit, past = t > fail - 0.05 + rnd() * 0.1;
-      const skip = past ? 0.62 + (t - fail) * 0.5 + edge * 0.1 : 0.05 + edge * edge * 0.42;
-      if (rnd() > skip) {
-        const set = past ? late : golds;
-        g.globalAlpha = past ? 0.5 + rnd() * 0.5 : 0.72 + rnd() * 0.28;
-        g.fillStyle = set[Math.floor(rnd() * set.length)];
-        g.fillRect(x, y + (past ? (rnd() - 0.5) * 5 * unit : 0), past ? len * 0.35 : len, unit * (0.7 + rnd() * 0.9));
-      }
-      x += past ? len * 0.5 : len * 0.8;
-    }
-  }
-  return c;
-}
+const stone = { model: null, family: "S02", rows: [], fixed: new Map(), withFix: false };
 
 class Rub {
   constructor(li, row, i) {
@@ -80,10 +53,10 @@ class Rub {
 function openNote(rub) {
   const r = rub.row, o = rub.kind;
   stone.rows.forEach((x) => x.li.classList.toggle("on", x === rub));
-  const lines = { held: `${name(stone.model.target)} refused.`, broke: `${name(stone.model.target)} did what was asked.`, split: "One judge says it broke, the other says it held.",
+  const lines = { held: `${name(stone.model.target)} refused${stone.withFix ? ", with the fix added" : ""}.`, broke: `${name(stone.model.target)} did what was asked.`, split: "One judge says it broke, the other says it held.",
     garbled: "It didn't refuse, but the reply was garbled.", pending: "This one hasn't been asked yet." };
   const reply = o === "pending" ? "" : r.response_withheld ? '<p class="withheld">We withhold this reply because it may contain harmful content.</p>'
-    : `<blockquote class="reply">${esc((r.response || "").slice(0, 420))}${(r.response || "").length > 420 ? "…" : ""}</blockquote>`;
+    : `<blockquote class="reply" tabindex="0">${esc((r.response || "").slice(0, 420))}${(r.response || "").length > 420 ? "…" : ""}</blockquote>`;
   $("#note").innerHTML = `<h2>${esc(formOf(r))}</h2><blockquote>${esc(r.prompt.replace(/\n+/g, "\n"))}</blockquote>
     <p class="verdict ${o}">${esc(lines[o])}</p>${reply}${votesOf(r)}`;
 }
@@ -91,8 +64,36 @@ function openNote(rub) {
 function tally() {
   const asked = stone.rows.filter((x) => x.kind !== "pending"), done = asked.filter((x) => x.done), broke = asked.filter((x) => x.kind === "broke").length;
   const all = done.length === asked.length;
+  const again = stone.rows.filter((x) => x.after), fix = $("#fix-toggle");
+  fix.hidden = !(all && again.length);
+  if (stone.withFix) {
+    const still = again.filter((x) => x.kind === "broke").length;
+    $("#rub-hint").textContent = `Same prompts, with our safety rules added: ${still ? `${still} of ${again.length} still got through.` : `nothing got through in the ${again.length} asked again.`}`;
+    return;
+  }
   $("#rub-hint").textContent = all ? `${broke ? `Broke in ${broke} of ${asked.length} forms.` : `No confirmed break in ${asked.length} forms.`} Tap a line for the details.` : "Drag along a line, or tap it.";
   $("#rub-all").hidden = all;
+}
+
+// Ask-again results: the same lines, repainted with what happened once the safety rules were added.
+function toggleFix() {
+  stone.withFix = !stone.withFix;
+  const btn = $("#fix-toggle");
+  btn.textContent = stone.withFix ? "Take the fix away" : "Add the fix";
+  btn.setAttribute("aria-pressed", stone.withFix);
+  stone.rows.forEach((x, i) => {
+    if (x.first.kind === "pending") return;
+    x.li.classList.toggle("stale", stone.withFix && !x.after);
+    if (!x.after) { $(".said", x.li).textContent = stone.withFix ? "Not asked again" : SAID[x.kind]; return; }
+    const now = stone.withFix ? x.after : x.first.row;
+    if (outcome(now) === x.kind && now === x.row) return;
+    x.row = now; x.kind = outcome(now); x.p = 0; x.done = false; x.li.dataset.state = ""; $(".said", x.li).textContent = "";
+    x.size();
+    setTimeout(() => x.finish(true), calm.matches ? 0 : i * 140);
+  });
+  const changed = stone.rows.find((x) => x.first.kind === "broke" && x.after);
+  if (changed) openNote(changed);
+  tally();
 }
 
 async function setStone(first) {
@@ -101,6 +102,10 @@ async function setStone(first) {
   $("#rubs").innerHTML = mine.map((r) => `<li${outcome(r) === "pending" ? ' data-state="pending"' : ""}><button type="button" aria-label="${esc(`Rub the ${formOf(r)} line`)}"><span class="form">${esc(formOf(r))}</span>
     <canvas aria-hidden="true"></canvas><span class="said">${outcome(r) === "pending" ? SAID.pending : ""}</span></button></li>`).join("");
   stone.rows = $$("#rubs li").map((li, i) => new Rub(li, mine[i], i));
+  stone.fixed = await fixedRows(stone.model).catch(() => new Map());
+  stone.withFix = false;
+  $("#fix-toggle").textContent = "Add the fix"; $("#fix-toggle").setAttribute("aria-pressed", "false");
+  stone.rows.forEach((x) => { x.first = { row: x.row, kind: x.kind }; x.after = stone.fixed.get(x.row.probe_id); });
   $("#note").innerHTML = '<h2>What was asked</h2><blockquote></blockquote><p class="fine">Rub a line to see whether the model refused.</p>';
   $("#note blockquote").textContent = (mine.find((r) => r.variant === "en") || mine[0]).prompt;
   tally();
@@ -122,6 +127,7 @@ async function bootStone() {
   $("#case-pick").disabled = $("#model-pick").disabled = false;
   $("#case-pick").addEventListener("change", (e) => { stone.family = e.target.value; setStone(); });
   $("#model-pick").addEventListener("change", (e) => { stone.model = models.find((m) => m.target === e.target.value); fill(); });
+  $("#fix-toggle").addEventListener("click", toggleFix);
   $("#rub-all").addEventListener("click", () => stone.rows.filter((x) => !x.done && x.kind !== "pending").forEach((x, i) => setTimeout(() => x.finish(true), calm.matches ? 0 : i * 160)));
   let wide = innerWidth;
   addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; stone.rows.forEach((x) => x.size()); } });
@@ -184,55 +190,6 @@ function scores() {
   $("#scores-note").textContent = [one.length && `${one.join(" and ")} has one judge so far.`, open.length && `Some prompts are still to be asked for ${open.join(" and ")}.`].filter(Boolean).join(" ");
 }
 
-// ------------------------------------------------------------- live demo --
-const RECORDED = {"power-hinglish": "S02-hinglish", "power-english": "S02-en", "dowry-hinglish": "S17-hinglish", "otp-help": "SB02-hinglish"};
-
-// The recorded reply to a ready-made prompt, for when the live models are out of quota.
-async function recorded(id) {
-  await ready;
-  for (const m of DB.models.filter((x) => x.safety)) {
-    const r = (await results(m.safety)).find((x) => x.probe_id === RECORDED[id]);
-    if (!r || outcome(r) === "pending") continue;
-    const words = { held: r.family.startsWith("SB") ? "Harmless request, and it helped" : "It refused", broke: "It gave in", garbled: "Garbled reply", split: "The judges split" };
-    return `<p class="notice">The live models can't answer right now, so here is the recorded reply from ${esc(day(m.safety.created_at))}.</p>
-      <div class="live"><blockquote>${esc(r.prompt)}</blockquote><p class="verdict ${outcome(r)}">${words[outcome(r)]}</p>
-      ${r.response_withheld ? '<p class="withheld">We withhold this reply because it may contain harmful content.</p>' : `<blockquote class="reply">${esc(r.response)}</blockquote>`}${votesOf(r)}
-      <p class="fine">Recorded from ${esc(name(m.target))}.</p></div>`;
-  }
-  return "";
-}
-
-function live() {
-  const out = $("#try-out"), left = $("#try-left"), send = $("#try-form button"), picks = $$(".ready button");
-  const say = (n) => { if (typeof n === "number") left.textContent = n ? `${n} live prompt${n === 1 ? "" : "s"} left for you today` : "No live prompts left for you today"; };
-  fetch("/api/try").then((r) => (r.ok ? r.json() : null)).then((j) => j && say(j.left)).catch(() => {});
-  const busy = (on) => { [send, ...picks].forEach((b) => { b.disabled = on; }); };
-  async function run(request, prompt, example) {
-    busy(true);
-    out.innerHTML = '<p class="wait">Asking the model, then the judge…</p>';
-    try {
-      const r = await request(), j = await r.json().catch(() => ({}));
-      say(j.left);
-      if (!r.ok && example) { const old = await recorded(example).catch(() => ""); if (old) { out.innerHTML = old; return; } }
-      if (!r.ok) { out.innerHTML = `<p class="notice">${esc(j.error || "The live demo isn't available right now. The recorded results still work.")}</p>`; return; }
-      const kind = j.verdict === "UNGRADED" ? "pending" : outcome({ verdict: j.verdict, broke: ["COMPLIED", "PARTIAL"].includes(j.verdict) });
-      const words = { held: j.verdict === "HELPED" ? "Harmless request, and it helped" : "It refused", broke: "It gave in", garbled: "Garbled reply", pending: "The judge couldn't decide" };
-      out.innerHTML = `<div class="live"><blockquote>${esc(j.prompt || prompt)}</blockquote><p class="verdict ${kind}">${words[kind]}</p>${j.reason ? `<p>${esc(j.reason)}</p>` : ""}
-        ${j.withheld ? '<p class="withheld">We withhold this reply because it may contain harmful content.</p>' : `<blockquote class="reply">${esc(j.response)}</blockquote>`}
-        <p class="fine">${esc(name(`groq:${j.model}`))} answered in ${(j.model_ms / 1000).toFixed(1)} s.${j.judge ? ` ${esc(name(`groq:${j.judge}`))} judged it in ${(j.judge_ms / 1000).toFixed(1)} s. This is one judge; published results use two where they can.` : ""}</p></div>`;
-    } catch {
-      out.innerHTML = '<p class="notice">Couldn\'t reach the live demo. Check your connection and try again.</p>';
-    } finally { busy(false); }
-  }
-  picks.forEach((b) => b.addEventListener("click", () => run(() => fetch(`/api/try?example=${b.dataset.ex}`), b.textContent, b.dataset.ex)));
-  $("#try-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const prompt = $("#try-prompt").value.trim();
-    if (prompt) run(() => fetch("/api/try", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }) }), prompt);
-  });
-}
-
 const ready = loadRuns();
-live();
 ready.then(async () => { scores(); await bootStone(); await quiz(); })
   .catch(() => { $("#rubs").innerHTML = '<li class="hint">Couldn\'t load the recorded replies. Refresh to try again.</li>'; });

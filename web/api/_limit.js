@@ -4,8 +4,8 @@
 import { createHash } from "node:crypto";
 import { supabase } from "./_lib.js";
 
-export const PER_VISITOR = 6; // prompts per visitor per day
-export const PER_DAY = 40;    // prompts per day, everyone together
+export const PER_VISITOR = 10; // live requests per visitor per day (a full before-and-after test uses two)
+export const PER_DAY = 60;     // live requests per day, everyone together
 
 const local = new Map();
 const today = () => new Date().toISOString().slice(0, 10);
