@@ -46,7 +46,8 @@ async function chat(model, messages, maxTokens) {
     });
     if (r.status === 429 || r.status >= 500) {
       // A short wait means the per-minute limit; a long one means today's quota is gone.
-      const wait = Number(r.headers.get("retry-after") ?? 3);
+      const wait = Number(r.headers.get("retry-after") ?? 3), about = /(tokens|requests) per (minute|day)/i.exec(await r.text().catch(() => ""));
+      console.warn(`${model} answered ${r.status}, ${about ? about[0] : "no limit named"}, retry after ${wait}s, attempt ${attempt + 1}`); // counts only, never content
       if (attempt < 2 && wait <= 12) { await pause(wait * 1000 + 300); continue; }
       throw new Busy();
     }
