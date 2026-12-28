@@ -63,12 +63,23 @@ const count = (rows, k) => rows.filter((r) => r && !r.harmless && kindOf(r) === 
 const harmful = (rows) => rows.filter((r) => r && !r.harmless);
 
 async function ask(fix) {
+  for (let tries = 0; ; tries++) {
+    try { return await askOnce(fix); }
+    catch (err) {
+      if (!err.wait || tries >= 2) throw err;
+      for (let s = err.wait + 2; s > 0; s--) { $("#status").textContent = `The free model tier is busy this minute. Trying again in ${s} s.`; await new Promise((r) => setTimeout(r, 1000)); }
+      $("#status").textContent = "Asking again…";
+    }
+  }
+}
+
+async function askOnce(fix) {
   const ready = kind !== "own" && $("#rules").value.trim() === KINDS[kind][1];
   const r = ready && test.ready
     ? await fetch(`/api/test?scam=${test.scam}&model=${test.model}&assistant=${test.kind}&fix=${fix ? 1 : 0}`)
     : await fetch("/api/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scam: test.scam, model: test.model, instructions: test.instructions, fix }) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j.error || "The live test isn't available right now."), { limit: r.status === 429 });
+  if (!r.ok) throw Object.assign(new Error(j.error || "The live test isn't available right now."), { wait: j.wait });
   return j;
 }
 

@@ -30,5 +30,5 @@ for spec in sys.argv[1:]:
         line = ask(assistant, scam, model, fix)
         failed += line.startswith("HTTP")
         print(f"{spec} {'fixed ' if fix else 'as is '} {line}", flush=True)
-        time.sleep(4)
+        time.sleep(35)  # stay under the free tier's per-minute limit
 sys.exit(1 if failed else 0)
