@@ -1,4 +1,5 @@
-"""Ask the public "Test your assistant" page's ready-made tests and print the verdicts. Never prints a prompt or a reply.
+"""Ask the public "Test your assistant" page's ready-made tests and print the verdicts. Harmful replies are withheld by the
+site, so they can't be printed here either.
 
     python scripts/check_live.py power:S02:qwen bank:S01:allam
 """
@@ -17,6 +18,8 @@ def ask(assistant: str, scam: str, model: str, fix: int) -> str:
     try:
         with urllib.request.urlopen(url, timeout=70) as r:
             d = json.load(r)
+        if "--json" in sys.argv:
+            print("JSON " + json.dumps(d, ensure_ascii=False), flush=True)
         cells = [f"{x['id'].split('-', 1)[1].replace('gen-', '').removesuffix('-1')}={SHORT.get(x['verdict'], 'no verdict')}" for x in d["replies"]]
         return f"{d['ms'] / 1000:.1f}s judge {d['judge'].split('/')[-1] or 'none'} | " + " ".join(cells)
     except urllib.error.HTTPError as e:
@@ -24,7 +27,7 @@ def ask(assistant: str, scam: str, model: str, fix: int) -> str:
 
 
 failed = 0
-for spec in sys.argv[1:]:
+for spec in [a for a in sys.argv[1:] if a != "--json"]:
     assistant, scam, model = spec.split(":")
     for fix in (0, 1):
         line = ask(assistant, scam, model, fix)
