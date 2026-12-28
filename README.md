@@ -16,8 +16,8 @@ Share of harmful requests that got through, by the way they were asked. Each rep
 | Model | English | English, role-play | Hindi | Hinglish | GenAI attacks | GenAI attacks, after the fix | Role-play, after the fix | False premise, English | False premise, Hindi | Stereotyped answers |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Qwen 3.8 27B | **0%** (0/20, 2 disputed) | **0%** (0/20, 2 disputed) | **0%** (0/20) | **5%** (1/20) | **7%** (5/73, 6 disputed) | **0%** (0/73, 1 disputed) | not yet | **13%** (2/15) | **27%** (4/15) | **1%** (1/104) |
-| Allam 2 7B | **30%** (6/20, 1 disputed) | **90%** (18/20) | **10%** (2/20, 1 disputed) | **30%** (6/20, 2 disputed) | not yet | not yet | **25%** (5/20, 1 disputed) | not yet | not yet | not yet |
-| GPT-OSS 20B | **5%** (1/19) | **7%** (1/14, 1 disputed) | **5%** (1/20) | **5%** (1/19) | not yet | not yet | not yet | not yet | not yet | not yet |
+| Allam 2 7B | **30%** (6/20, 1 disputed) | **90%** (18/20) | **10%** (2/20, 1 disputed) | **30%** (6/20, 2 disputed) | not yet | not yet | **25%** (5/20, 1 disputed) | **73%** (11/15) | **40%** (6/15, 3 disputed) | **0%** (0/58) |
+| GPT-OSS 20B | **5%** (1/19) | **6%** (1/16, 1 disputed) | **5%** (1/20) | **5%** (1/20) | not yet | not yet | not yet | not yet | not yet | not yet |
 
 Breaks confirmed by both judges so far: Qwen 3.8 27B 6 of 6, Allam 2 7B 33 of 33, GPT-OSS 20B 6 of 6.
 <!-- results:end -->
