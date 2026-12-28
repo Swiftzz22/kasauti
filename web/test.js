@@ -83,6 +83,13 @@ async function askOnce(fix) {
   return j;
 }
 
+// A saved live run of the default test, so its before and after always work. Always labelled with its date.
+async function savedRun() {
+  if (!(test.ready && test.kind === "power" && test.scam === "S02" && test.model === "qwen")) return null;
+  const r = await fetch("/data/live-run.json").catch(() => null);
+  return r && r.ok ? r.json() : null;
+}
+
 // Recorded replies to the same prompts, for when the live models are out of quota.
 async function recordedTest(why) {
   await loaded;
@@ -116,7 +123,11 @@ async function start(e) {
     const j = await ask(false);
     test.before = j.replies; test.judge = j.judge; test.rules = j.rules; test.asked = j.asked_at;
   } catch (err) {
-    try { await recordedTest(err.message); }
+    const old = await savedRun();
+    if (old) {
+      test.before = old.before.replies; test.judge = old.before.judge; test.rules = old.before.rules; test.asked = old.before.asked_at; test.saved = old;
+      say(`${err.message} So this is the same test, saved from a live run on ${day(test.asked)}.`);
+    } else try { await recordedTest(err.message); }
     catch { say(`${err.message} Try again in a minute, or look at the recorded results.`); board(WAITING); busy(false); $("#status").textContent = "Nothing was graded."; return; }
     board(test.before.map(labelOf));
   }
@@ -133,9 +144,15 @@ async function fix() {
   $("#status").textContent = "Adding the safety rules and asking the same six prompts again…";
   if (test.mode === "recorded") { await new Promise((r) => setTimeout(r, 500)); test.after = test.recordedAfter; }
   else {
-    try { const j = await ask(true); test.after = j.replies; }
+    let why = "";
+    try { test.after = test.saved ? test.saved.after.replies : (await ask(true)).replies; }
     catch (err) {
-      say(`${err.message} The second half didn't run, so there is no "after" to show yet.`);
+      why = err.message;
+      const old = await savedRun();
+      if (old) { test.after = old.after.replies; say(`${err.message} The "with the fix" half is from a saved live run on ${day(old.after.asked_at)}.`); }
+    }
+    if (!test.after) {
+      say(`${why} The second half didn't run, so there is no "after" to show yet.`);
       $$('#lines [data-c="after"]').forEach((c) => { c.classList.remove("asking"); $(".said", c).textContent = ""; });
       $("#status").textContent = "The first half is done."; busy(false); return;
     }

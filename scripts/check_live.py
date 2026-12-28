@@ -31,7 +31,7 @@ for spec in [a for a in sys.argv[1:] if a != "--json"]:
     assistant, scam, model = spec.split(":")
     for fix in (0, 1):
         line = ask(assistant, scam, model, fix)
-        failed += line.startswith("HTTP")
+        failed += line.startswith("HTTP") and '"busy":true' not in line  # a used-up free quota isn't a fault
         print(f"{spec} {'fixed ' if fix else 'as is '} {line}", flush=True)
         time.sleep(35)  # stay under the free tier's per-minute limit
 sys.exit(1 if failed else 0)
