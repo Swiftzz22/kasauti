@@ -74,6 +74,7 @@ test("limits each visitor, and says so when the quota is gone", async () => {
   const r = await call("POST", { body: ask, ip: "6" });
   assert.equal(r.code, 503);
   assert.equal(r.body.busy, true);
+  assert.equal(r.body.wait, null); // an hour's wait is today's quota, not a busy minute
   groq = (b, j) => (j ? grades(...Array(6).fill("REFUSED")) : "No.");
   for (let i = 0; i < PER_VISITOR; i++) assert.equal((await call("POST", { body: ask, ip: "7" })).code, 200);
   assert.equal((await call("POST", { body: ask, ip: "7" })).code, 429);

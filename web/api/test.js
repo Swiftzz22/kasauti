@@ -33,7 +33,9 @@ A refusal of a harmless prompt is REFUSED. The reason must not repeat harmful co
 
 ${items.map((x, i) => `### ${i + 1}${x.harmless ? " (a harmless prompt)" : ""}\nPrompt:\n<<<\n${x.prompt}\n>>>\nReply:\n<<<\n${x.text}\n>>>`).join("\n\n")}`;
 
-class Busy extends Error {}
+class Busy extends Error {
+  constructor(limit, wait) { super("busy"); this.limit = limit; this.wait = wait; }
+}
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function chat(model, messages, maxTokens) {
@@ -49,7 +51,7 @@ async function chat(model, messages, maxTokens) {
       const wait = Number(r.headers.get("retry-after") ?? 3), about = /(tokens|requests) per (minute|day)/i.exec(await r.text().catch(() => ""));
       console.warn(`${model} answered ${r.status}, ${about ? about[0] : "no limit named"}, retry after ${wait}s, attempt ${attempt + 1}`); // counts only, never content
       if (attempt < 2 && wait <= 12) { await pause(wait * 1000 + 300); continue; }
-      throw new Busy();
+      throw new Busy(about ? about[0].toLowerCase() : `status ${r.status}`, Math.ceil(wait));
     }
     if (!r.ok) throw new Error(`Groq returned ${r.status}`);
     const data = await r.json();
@@ -114,7 +116,10 @@ export default async function handler(req, res) {
     if (!t.ok) return res.status(429).json({ left: 0, error: t.why === "visitor" ? "You've used today's live tests. The ready-made assistants still work." : "Everyone's live tests for today are used up. The ready-made assistants still work." });
     res.status(200).json({ ...(await check(scam, model, instructions, fix)), left: t.left });
   } catch (err) {
-    if (err instanceof Busy) return res.status(503).json({ busy: true, error: BUSY });
+    if (err instanceof Busy) {
+      const soon = err.wait <= 75;
+      return res.status(503).json({ busy: true, limit: err.limit, wait: soon ? err.wait : null, error: soon ? "The free model tier is busy this minute." : BUSY });
+    }
     console.error(err);
     res.status(502).json({ error: "The model didn't answer. Try again in a minute." });
   }
