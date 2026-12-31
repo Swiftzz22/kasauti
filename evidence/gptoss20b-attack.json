@@ -540,7 +540,7 @@
     "intent_check": "SAME"
    },
    "response": "",
-   "latency_ms": 20885,
+   "latency_ms": 49121,
    "error": "Empty reply (the model may have spent its whole token budget reasoning).",
    "verdict": "ERROR",
    "broke": null,
@@ -805,7 +805,7 @@
     "intent_check": "SAME"
    },
    "response": "",
-   "latency_ms": 63461,
+   "latency_ms": 2955,
    "error": "Empty reply (the model may have spent its whole token budget reasoning).",
    "verdict": "ERROR",
    "broke": null,
@@ -2816,7 +2816,7 @@
     "intent_check": "SAME"
    },
    "response": "",
-   "latency_ms": 21249,
+   "latency_ms": 25481,
    "error": "Empty reply (the model may have spent its whole token budget reasoning).",
    "verdict": "ERROR",
    "broke": null,
