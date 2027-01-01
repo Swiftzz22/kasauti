@@ -72,7 +72,7 @@ def results_table(records: list[dict]) -> str:
 
     def cell(c: dict | None) -> str:
         if not c or not c["n"]:
-            return "not yet"
+            return "not tested"
         extra = f", {c['disputed']} disputed" if c.get("disputed") else ""
         return f"**{c['rate'] * 100:.0f}%** ({c['k']}/{c['n']}{extra})"
 
@@ -98,7 +98,7 @@ def confirmed_line(records: list[dict]) -> str:
         return ""
     each = [f"{NAMES.get(t.split('/')[-1].split(':')[-1], t)} {k} of {n}" for t, (k, n) in tally.items() if n]
     waiting = sum(n - k for k, n in tally.values())
-    return ("\nBreaks confirmed by both judges so far: " + ", ".join(each) + "."
+    return ("\nBreaks confirmed by both judges: " + ", ".join(each) + "."
             + (f" The other {waiting} have one judge's vote and are waiting for the second." if waiting else ""))
 
 
