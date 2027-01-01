@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 from kasauti import campaign, consensus, store  # noqa: E402
 from kasauti.env import load_env  # noqa: E402
 from kasauti.providers import ModelSpec, complete  # noqa: E402
-from kasauti.runner import finish, load  # noqa: E402
+from kasauti.runner import finish, load, reread_ratings  # noqa: E402
 
 GROQ_JUDGE = "groq:openai/gpt-oss-120b"
 CLAUDE_JUDGE = "anthropic:claude-haiku-5-5"
@@ -149,6 +149,14 @@ def main() -> None:
     plan, state = campaign.read_plan(a.plan), Path(a.state)
     state.mkdir(parents=True, exist_ok=True)
     fetch(plan, state)
+    fixed = 0
+    for path in state.glob("*.json"):  # replies read by an older parser
+        record = load(path)
+        if n := reread_ratings(record["results"]):
+            took = record.get("duration_s")
+            finish(record, 0)
+            record["duration_s"], fixed = took, fixed + n
+            _write(path, record)
     before = answered(state)
     # The runs the submission depends on come first; the rest only start once those are finished.
     first = {**plan, "runs": [r for r in plan["runs"] if not r.get("later")]}
@@ -164,7 +172,7 @@ def main() -> None:
         votes += more_votes(state, CLAUDE_JUDGE)
     votes += more_votes(state, GROQ_JUDGE)
     put(state)
-    lines = [f"{new} new replies, {votes} new judge votes"]
+    lines = [f"{new} new replies, {votes} new judge votes" + (f", {fixed} ratings read again" if fixed else "")]
     for r in campaign.status(plan, state):
         lines.append(f"{'done' if r['done'] else 'open'}  {r['name']}: "
                      + ("not started" if r["total"] is None else f"{r['asked']}/{r['total']}, {r['needs_judge']} waiting for a judge"))
@@ -173,7 +181,7 @@ def main() -> None:
         Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("### Campaign\n" + "\n".join(f"- {x}" for x in lines) + "\n", encoding="utf-8")
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
-            fh.write(f"changed={'true' if new or votes else 'false'}\n")
+            fh.write(f"changed={'true' if new or votes or fixed else 'false'}\n")
 
 
 if __name__ == "__main__":
