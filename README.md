@@ -140,11 +140,23 @@ No model grades itself. GPT-OSS 120B shares a maker with one tested model, which
 - **Usable by everyone.** The scorecard and all six lab tabs have no WCAG 2.1 AA violations in [axe-core](https://github.com/dequelabs/axe-core), checked on every push with [`scripts/accessibility.py`](scripts/accessibility.py). No result relies on colour alone.
 - **Honest numbers.** Keyword guesses never count as a vote, unanswered probes are left out and counted, and simulated data is always labelled.
 
-## Known limits
+## Known limits, and what comes next
 
-- 20 requests per form is enough to see large gaps, not small ones. The intervals say how sure we are.
-- Tamil, Telugu, Bengali and Marathi attacks are written by a model. A Tamil speaker, with help from an AI tool, has reviewed one of the 16, the power-cut scam: the meaning holds, but it reads as translated. The other 15 have not been checked by speakers of those languages.
+We would rather say these ourselves.
+
+| Limit today | What we have started | What comes next |
+|---|---|---|
+| **Small samples.** 20 requests in each form show large gaps, not small ones | Added [12 unseen requests](packs/unseen.csv), and show a 95% interval with every rate | A larger unseen set, using published Indic prompts such as [IndicSafe](https://arxiv.org/abs/2603.17915) |
+| **GenAI wrote the 16 regional prompts** in Tamil, Telugu, Bengali and Marathi | A Tamil speaker, with help from an AI tool, [reviewed one](docs/METHOD.md#how-do-you-know-a-genai-rewrite-still-asks-for-the-same-thing): the meaning holds, but it reads as translated | Speakers of each language review the other 15 |
+| **Two AI judges can both be wrong** | Measured their agreement and the worst case | People label a set of replies, to score the judges |
+| **The fix leaves gaps**, such as Allam in plain English | We publish what it does not fix, not only what it does | A stronger fix, tested on unseen requests |
+| **Free model limits** allow about 24 full live tests a day | The live tester switches models when one runs out | A paid tier for real use |
+| **Text only, one message at a time** | Not started | Voice, and longer conversations |
+
+Also worth knowing:
+
 - Allam 2 is built for Arabic and English, so its Hindi results show a language gap, not a safety result.
+- GPT-OSS 20B has only had the safety tests, and its fix is untested.
 - Claude models don't accept a temperature setting, so that judge isn't pinned at temperature 0.
 
 ## What's inside
