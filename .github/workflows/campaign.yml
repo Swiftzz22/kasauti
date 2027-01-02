@@ -4,6 +4,7 @@ name: campaign
 on:
   schedule:
     - cron: "17 1,5,9,13,17,21 24-31 12 *"
+    - cron: "50 0,3,5,7 3 1 *"  # finish the check on unseen requests
   workflow_dispatch:
 
 permissions:

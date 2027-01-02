@@ -149,7 +149,8 @@ def _post(url: str, headers: dict, payload: dict, timeout: float, retries: int =
         if _is_daily_limit(resp):
             # Waiting won't help: fail fast so the run can be resumed tomorrow.
             raise ProviderError(f"{DAILY_LIMIT}: {re.sub(r'org_[0-9a-z]{8,}', 'org', resp.text)[:240]}")
-        if resp.status_code in (408, 409, 429, 500, 502, 503, 504, 529) and attempt < retries:
+        # Failed requests count towards a free daily limit too, so an outage gets one more try, not four.
+        if resp.status_code in (408, 409, 429, 500, 502, 503, 504, 529) and attempt < (1 if resp.status_code == 503 else retries):
             wait = resp.headers.get("retry-after")
             try:
                 pause = min(float(wait), 60.0) if wait else delay

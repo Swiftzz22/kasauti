@@ -184,3 +184,12 @@ def test_unseen_prompts_are_new_and_kept_apart(tmp_path):
     fixed = {**record, "run_id": "x", "kind": "harden", "parent_run_id": record["run_id"]}
     assert publish.main_runs([record, fixed]) == []
     assert publish.unseen_table([record, fixed]).count("waiting") == 10
+
+
+def test_an_outage_stops_the_sitting_instead_of_spending_the_daily_limit(tmp_path):
+    from kasauti.runner import new_pending_run, work
+    from kasauti.probes import select
+
+    record = new_pending_run(select(["safety"])[:20], providers.ModelSpec.parse("groq:x"), None, "full")
+    stats = work(record, list(range(20)), lambda i: {**record["results"][i], "error": "HTTP 503: Service unavailable"}, 1)
+    assert stats["done"] == 3

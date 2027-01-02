@@ -201,7 +201,7 @@ def work(record: dict, indices: list[int], fn, concurrency: int = 2, budget_s: f
     deadline = time.monotonic() + budget_s if budget_s else None
     started = time.perf_counter()
     stats = {"done": 0, "daily_limit": False, "stopped_early": False}
-    todo = iter(indices)
+    todo, down = iter(indices), 0
     inflight: dict = {}
     with ThreadPoolExecutor(max_workers=max(1, concurrency)) as pool:
         while True:
@@ -220,7 +220,8 @@ def work(record: dict, indices: list[int], fn, concurrency: int = 2, budget_s: f
                 new = f.result()
                 rows[i] = new
                 stats["done"] += 1
-                if "DAILY_LIMIT" in (new.get("error") or ""):
+                down = down + 1 if "HTTP 503" in (new.get("error") or "") else 0
+                if "DAILY_LIMIT" in (new.get("error") or "") or down >= 3:  # used up, or the provider is down: try later
                     stats["daily_limit"] = True
                 if on_result:
                     on_result(new, stats["done"], len(indices))

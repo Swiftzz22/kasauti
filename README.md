@@ -157,7 +157,7 @@ supabase/    database schema with row-level security
 evidence/    published runs, harmful text withheld
 packs/       example of bringing your own probes
 campaigns/  the list of runs behind the results, worked through daily by GitHub Actions
-tests/       60 tests, run on Linux and Windows
+tests/       61 tests, run on Linux and Windows
 ```
 
 **Set up your own copy**: run `supabase/schema.sql` in a new Supabase project; copy `.env.example` to `.env` and add your keys; import this repository in Vercel with Root Directory `web` and set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. For the public live demo, also set `GROQ_API_KEY` and `TRY_PASSCODE` (any private text; visitors never see it), then run `supabase/demo_limits.sql` with the same text.
