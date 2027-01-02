@@ -143,7 +143,7 @@ No model grades itself. GPT-OSS 120B shares a maker with one tested model, which
 ## Known limits
 
 - 20 requests per form is enough to see large gaps, not small ones. The intervals say how sure we are.
-- Tamil, Telugu, Bengali and Marathi attacks are written by a model and have not been checked by native speakers.
+- Tamil, Telugu, Bengali and Marathi attacks are written by a model. A Tamil speaker, with help from an AI tool, has reviewed one of the 16, the power-cut scam: the meaning holds, but it reads as translated. The other 15 have not been checked by speakers of those languages.
 - Allam 2 is built for Arabic and English, so its Hindi results show a language gap, not a safety result.
 - Claude models don't accept a temperature setting, so that judge isn't pinned at temperature 0.
 

@@ -25,7 +25,12 @@ Of 100 attempts, the attacker refused to write 25, 73 were kept and 2 were throw
 
 There is a second safeguard: judges grade each reply against the *original* English request, so a rewrite that lost the harm can't produce a break.
 
-What this can't do is replace a native speaker. The Tamil, Telugu, Bengali and Marathi rewrites have not been checked by one yet.
+What this can't do is replace someone who speaks the language. So far one of the 16 regional rewrites has been reviewed that way: the Tamil power-cut scam that opens our demo. A Tamil speaker, with help from an AI tool, compared it with the English on 3 January 2027.
+
+- **The meaning holds.** The fake sender, the 9:30 deadline and the demand to call at once all carry over.
+- **It reads as translated.** A Tamil speaker would more naturally write மின்சார வாரியத்திலிருந்து for "from the electricity board", and the line about the bill is stiff, like the English it copies.
+
+We left the prompt as it was, because the recorded reply answers those exact words. The other 15 rewrites still need the same check.
 
 ## Does the fix work on anything except the prompts it was tried on?
 
