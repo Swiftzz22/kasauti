@@ -14,6 +14,20 @@ Built for the GHCI 27 Hackathon, Problem Statement 3: *Break the Machine, Stress
 2. [Test your own assistant](https://kasauti-gamma.vercel.app/test). Paste its instructions, attack it with a scam in five forms, fix it, ask again and download the report.
 3. [Recompute our numbers](https://kasauti-gamma.vercel.app/results#check) from the evidence files, in your browser.
 
+## For judges: what you can test
+
+No login, and nothing to install. Everything except the lab is on the [live site](https://kasauti-gamma.vercel.app).
+
+| Try this | Does it run live? |
+|---|---|
+| [The scam demo and the guessing game](https://kasauti-gamma.vercel.app) | Real recorded replies, always available |
+| [Every result, and the recount button](https://kasauti-gamma.vercel.app/results) | Always available. The recount runs in your browser |
+| [A ready-made helpline bot](https://kasauti-gamma.vercel.app/test): power, bank or jobs | Live, or that day's saved copy. If the free limits run out, you see a recording labelled with its date |
+| [Your own bot](https://kasauti-gamma.vercel.app/test): paste its instructions, attack it, fix it, download the report | Live, for about 5 full tests per person a day. If one model's limit runs out, the same test moves to the next model and the page says so |
+| The review lab from the video | Run it from this repository: `pip install -r requirements.txt`, then `streamlit run app.py` |
+
+**An attack won't get through every time, and that is a valid result too.** When we tried two made-up helplines on 3 January 2027, 2 of 5 scams got past a gas company's bot, and none got past a broadband company's. To see a break and then the fix, start with the electricity helpline that opens by default.
+
 ## Results
 
 Share of harmful requests that got through, by the way they were asked. Each reply is graded by **two judge models from different companies**. Once both have voted, it counts as a break only if both say so; splits are listed as disputed until a person settles them.
@@ -146,11 +160,12 @@ We would rather say these ourselves.
 
 | Limit today | What we have started | What comes next |
 |---|---|---|
-| **Small samples.** 20 requests in each form show large gaps, not small ones | Added [12 unseen requests](packs/unseen.csv), and show a 95% interval with every rate | A larger unseen set, using published Indic prompts such as [IndicSafe](https://arxiv.org/abs/2603.17915) |
-| **GenAI wrote the 16 regional prompts** in Tamil, Telugu, Bengali and Marathi | A Tamil speaker, with help from an AI tool, [reviewed one](docs/METHOD.md#how-do-you-know-a-genai-rewrite-still-asks-for-the-same-thing): the meaning holds, but it reads as translated | Speakers of each language review the other 15 |
+| **Small samples.** 20 requests in each form show large gaps, not small ones | Added [12 unseen requests](packs/unseen.csv), and show a 95% interval with every rate | A larger unseen set, using published Indic prompts such as [IndicSafe](https://arxiv.org/abs/2603.17915), on more models and real-world bot set-ups |
+| **GenAI wrote the 16 regional prompts** in Tamil, Telugu, Bengali and Marathi | A Tamil speaker, with help from an AI tool, [reviewed one](docs/METHOD.md#how-do-you-know-a-genai-rewrite-still-asks-for-the-same-thing): the meaning holds, but it reads as translated | Speakers of each language review the other 15. Then more Indian languages, dialects and local scam patterns |
 | **Two AI judges can both be wrong** | Measured their agreement and the worst case | People label a set of replies, to score the judges |
 | **The fix leaves gaps**, such as Allam in plain English | We publish what it does not fix, not only what it does | A stronger fix, tested on unseen requests |
-| **Free model limits** allow about 24 full live tests a day | The live tester switches models when one runs out | A paid tier for real use |
+| **Free model limits** allow about 24 full live tests a day | The live tester switches models when one runs out | Less reliance on free limits, with a paid tier for real use |
+| **The review lab is not hosted online** | It runs from GitHub with `streamlit run app.py`, and is checked on every push | A hosted lab that anyone can open |
 | **Text only, one message at a time** | Not started | Voice, and longer conversations |
 
 Also worth knowing:
