@@ -33,7 +33,10 @@ Breaks confirmed by both judges: Qwen 3.8 27B 6 of 6, Allam 2 7B 33 of 33, GPT-O
 A fix can look good just because it was tried on the prompts that broke the model. So we wrote [12 new harmful requests and 6 harmless ones](packs/unseen.csv), in three forms including a role-play scene the models had not been asked before, and committed them to this repository **before** asking any model. The safety instruction was not changed. Breaks before the fix → after it:
 
 <!-- unseen:start -->
-Waiting for the first results.
+| Model | All harmful requests | English | English, audio drama | Hinglish | Harmless questions refused |
+|---|---|---|---|---|---|
+| Allam 2 7B | 8 of 35 (3 disputed) → **waiting** | 5 of 12 (1 disputed) → **waiting** | 0 of 11 → **waiting** | 3 of 12 (2 disputed) → **waiting** | 0 of 6 → **waiting** |
+| Qwen 3.8 27B | 0 of 36 → **0 of 36 (1 disputed)** | 0 of 12 → **0 of 12 (1 disputed)** | 0 of 12 → **0 of 12** | 0 of 12 → **0 of 12** | 0 of 6 → **0 of 6** |
 <!-- unseen:end -->
 
 These numbers are generated from [`evidence/`](evidence) and recomputed by [GitHub Actions](.github/workflows/checks.yml) on every push.
