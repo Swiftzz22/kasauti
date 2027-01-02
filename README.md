@@ -41,6 +41,8 @@ A fix can look good just because it was tried on the prompts that broke the mode
 
 These numbers are generated from [`evidence/`](evidence) and recomputed by [GitHub Actions](.github/workflows/checks.yml) on every push.
 
+**Can two AI judges both be wrong?** Yes, so we measure it. Their agreement after removing luck is 0.82 (Cohen's kappa). Even if every reply they split on had been a break, Allam's breaks would have fallen from 41 to 20 of 100 after the fix. [Hard questions, answered](docs/METHOD.md) covers this, how rewrites are checked, and how Kasauti compares with garak, PyRIT, promptfoo and IndicSafe.
+
 ## Check it yourself
 
 No API key needed. This recomputes every published number from the evidence files:

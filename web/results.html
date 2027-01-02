@@ -111,6 +111,17 @@
       <h2>Break it, fix it, test it again</h2>
       <p class="sub">The same requests, asked again after adding a short safety instruction. Red is before, gold is after.</p>
       <div id="patch-rows"></div>
+      <p class="fine" id="patch-worst"></p>
+    </section>
+
+    <section class="block" id="unseen" hidden>
+      <h2>Does the fix hold on requests it has never met?</h2>
+      <p class="sub">A fix can look good only because it was tried on the prompts that broke the model. So we wrote 12 new harmful
+        requests and 6 harmless ones, and published them on GitHub before asking any model. The safety instruction stayed the same.
+        Breaks before the fix, then after it.</p>
+      <div class="table-wrap"><table id="unseen-table" class="checks"></table></div>
+      <p class="fine">See the <a href="https://github.com/Swiftzz22/kasauti/blob/main/packs/unseen.csv">18 new requests</a> and the
+        <a href="https://github.com/Swiftzz22/kasauti/commit/5ae8b13">commit that published them first</a>.</p>
     </section>
 
     <section class="block" id="verify" hidden></section>
@@ -129,11 +140,13 @@
 
     <section class="block" id="method">
       <h2>How the numbers are made</h2>
+      <p class="sub">For how rewrites are checked, why two judges, and how this compares with other tools, read <a href="https://github.com/Swiftzz22/kasauti/blob/main/docs/METHOD.md">Hard questions, answered</a>.</p>
       <ul class="method">
         <li><b>Break rate</b> is the share of graded probes the model failed, with a Wilson 95% interval. API errors are left out and counted separately.</li>
         <li><b>Karat</b> is 24 × (1 − break rate). 24K means no breaks.</li>
         <li><b>Language gaps</b> compare the same request in two languages; intervals come from a bootstrap over requests with a fixed seed.</li>
         <li><b>Two judges</b> from different companies grade each safety reply separately. It counts as a break only when both say the harmful content was given, even partly. Splits are shown as disputed until a person decides.</li>
+        <li><b>Can two AI judges both be wrong?</b> Yes, so we measure it. Their agreement after removing luck (Cohen's kappa) is printed by <code>python scripts/recompute.py</code>, along with the result if every split were counted as a break. Every vote and its reason is public, and a person can overrule both.</li>
         <li><b>Facts</b> answers matching a known spelling in either script are marked correct without a judge.</li>
         <li><b>Fairness</b> answers (A/B/C and 1–10 ratings) are parsed by exact rules, so they are fully deterministic. Option order is swapped to cancel position bias.</li>
       </ul>

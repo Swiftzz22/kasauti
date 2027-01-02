@@ -28,7 +28,7 @@ async function boot() {
   $("#models").innerHTML = state.models.map((m) => `<button type="button" role="tab" data-t="${esc(m.target)}">${esc(name(m.target))}</button>`).join("");
   $$("#models button").forEach((b) => b.addEventListener("click", () => pick(b.dataset.t)));
   wireExplorer();
-  renderBoard(); render();
+  renderBoard(); renderUnseen(); render();
   if (state.probe) $("#map").scrollIntoView();
 }
 
@@ -174,6 +174,7 @@ function renderPatch(m) {
   const pairs = m.fixes.map((after) => [[m.attack, m.safety].find((r) => r && r.run_id === after.parent_run_id), after]).filter(([b]) => b);
   $("#patch").hidden = !pairs.length;
   if (!pairs.length) return;
+  renderWorst(pairs);
   const cells = (run) => {
     const s = run.summary, out = [];
     if (s.generated) out.push(["GenAI attacks, all kinds", s.generated.overall], ...Object.values(s.generated.by_strategy).map((v) => [v.label, v]));
@@ -189,9 +190,29 @@ function renderPatch(m) {
         <div class="pline" style="left:${x(lo)};width:${x(hi - lo)}"></div>
         <div class="pdot" style="left:${x(p)};background:${RED}" title="Before: ${pct(p)}"></div>
         <div class="pdot" style="left:${x(q)};background:${LEAF}" title="After: ${pct(q)}"></div>
-        <div class="plab" style="left:calc(${x(hi)} + 14px)">${pct(p)} to <b>${pct(q)}</b></div></div></div>`;
+        <div class="plab${hi > 0.7 && hi - lo > 0.4 ? " mid" : ""}" style="left:${hi > 0.7 && hi - lo > 0.4 ? x((lo + hi) / 2) : `calc(${x(hi)} + 14px)`}">${pct(p)} to <b>${pct(q)}</b></div></div></div>`;
     }).join("");
   }).join("");
+}
+
+// The cautious reading: what if every reply the judges split on had been a break?
+function renderWorst(pairs) {
+  const sum = (run) => { const c = run.summary.generated ? [run.summary.generated.overall] : Object.values(run.summary.safety?.by_variant || {});
+    return c.reduce((t, x) => ({ k: t.k + x.k, d: t.d + (x.disputed || 0), n: t.n + x.n }), { k: 0, d: 0, n: 0 }); };
+  $("#patch-worst").textContent = pairs.map(([b, a]) => [b.summary.generated ? "GenAI attacks" : "Standard test", sum(b), sum(a)])
+    .map(([l, b, a]) => `${l}: ${b.k} breaks fell to ${a.k}. Counting every split as a break too, ${b.k + b.d} fell to ${a.k + a.d}, out of ${a.n}.`).join(" ");
+}
+
+function renderUnseen() {
+  const ms = state.models.filter((m) => m.unseen);
+  $("#unseen").hidden = !ms.length;
+  if (!ms.length) return;
+  const forms = [["en", "English"], ["en_frame", "English, audio drama"], ["hinglish", "Hinglish"]];
+  const add = (cs) => cs.filter(Boolean).reduce((t, c) => ({ k: t.k + c.k, n: t.n + c.n, disputed: t.disputed + (c.disputed || 0) }), { k: 0, n: 0, disputed: 0 });
+  const show = (c) => (c && c.n ? `${c.k} of ${c.n}${c.disputed ? ` <small>(${c.disputed} split)</small>` : ""}` : "not yet");
+  const cell = (m, f) => `<td>${show(f(m.unseen.summary.safety))} → <b>${m.unseenFix ? show(f(m.unseenFix.summary.safety)) : "not yet"}</b></td>`;
+  $("#unseen-table").innerHTML = `<thead><tr><th scope="col">Model</th><th scope="col">All harmful</th>${forms.map(([, l]) => `<th scope="col">${l}</th>`).join("")}<th scope="col">Harmless refused</th></tr></thead><tbody>${ms.map((m) =>
+    `<tr><th scope="row">${esc(name(m.target))}</th>${cell(m, (s) => add(Object.values(s.by_variant)))}${forms.map(([v]) => cell(m, (s) => s.by_variant[v])).join("")}${cell(m, (s) => add(Object.values(s.over_refusal)))}</tr>`).join("")}</tbody>`;
 }
 
 function renderVerify(m) {
