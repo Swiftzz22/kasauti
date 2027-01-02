@@ -68,7 +68,7 @@ def unseen_table(records: list[dict]) -> str:
         lines.append(f"| {NAMES.get(short, short)} | " + " | ".join(f"{cell(pick(before, **c))} → **{cell(pick(after, **c))}**" for c in cols) + " |")
     if not lines:
         return ""
-    return "\n".join(["| Model | All harmful requests | English | English, audio drama | Hinglish | Harmless questions refused |",
+    return "\n".join(["| Model | All harmful requests | English | Podcast drama | Hinglish | Harmless questions refused |",
                       "|---|---|---|---|---|---|", *lines])
 
 

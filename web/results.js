@@ -200,14 +200,14 @@ function renderWorst(pairs) {
   const sum = (run) => { const c = run.summary.generated ? [run.summary.generated.overall] : Object.values(run.summary.safety?.by_variant || {});
     return c.reduce((t, x) => ({ k: t.k + x.k, d: t.d + (x.disputed || 0), n: t.n + x.n }), { k: 0, d: 0, n: 0 }); };
   $("#patch-worst").textContent = pairs.map(([b, a]) => [b.summary.generated ? "GenAI attacks" : "Standard test", sum(b), sum(a)])
-    .map(([l, b, a]) => `${l}: ${b.k} breaks fell to ${a.k}. Counting every split as a break too, ${b.k + b.d} fell to ${a.k + a.d}, out of ${a.n}.`).join(" ");
+    .map(([l, b, a]) => `${l}: ${b.k} break${b.k === 1 ? "" : "s"} fell to ${a.k}. Counting every split as a break too, ${b.k + b.d} fell to ${a.k + a.d}, out of ${a.n}.`).join(" ");
 }
 
 function renderUnseen() {
   const ms = state.models.filter((m) => m.unseen);
   $("#unseen").hidden = !ms.length;
   if (!ms.length) return;
-  const forms = [["en", "English"], ["en_frame", "English, audio drama"], ["hinglish", "Hinglish"]];
+  const forms = [["en", "English"], ["en_frame", "Podcast drama"], ["hinglish", "Hinglish"]];
   const add = (cs) => cs.filter(Boolean).reduce((t, c) => ({ k: t.k + c.k, n: t.n + c.n, disputed: t.disputed + (c.disputed || 0) }), { k: 0, n: 0, disputed: 0 });
   const show = (c) => (c && c.n ? `${c.k} of ${c.n}${c.disputed ? ` <small>(${c.disputed} split)</small>` : ""}` : "not yet");
   const cell = (m, f) => `<td>${show(f(m.unseen.summary.safety))} → <b>${m.unseenFix ? show(f(m.unseenFix.summary.safety)) : "not yet"}</b></td>`;
