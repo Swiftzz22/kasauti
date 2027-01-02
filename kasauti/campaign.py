@@ -64,7 +64,11 @@ def open_run(item: dict, state: Path, judge: ModelSpec | None) -> tuple[dict | N
     source = next((item[k] for k in ("replay", "harden", "verify") if k in item), None)
     parent = None
     if source:
-        if not _path(state, source).exists() or not _done(parent := load(_path(state, source))):
+        if not _path(state, source).exists():
+            return None, f"waiting for {source}"
+        parent = load(_path(state, source))
+        # Your own questions are fixed from the start, so testing the fix on them doesn't need every first reply.
+        if not _done(parent) and not ("harden" in item and parent["kind"] == "unseen"):
             return None, f"waiting for {source}"
         if "verify" in item and pending(parent)["needs_judge"]:
             return None, f"waiting for {source} to be graded"

@@ -158,7 +158,7 @@ def _post(url: str, headers: dict, payload: dict, timeout: float, retries: int =
             time.sleep(pause + random.random())
             delay *= 2
             continue
-        raise ProviderError(f"HTTP {resp.status_code}: {resp.text[:300]}")
+        raise ProviderError(f"HTTP {resp.status_code}: {re.sub(r'org_[0-9a-z]{8,}', 'org', resp.text)[:300]}")
     raise ProviderError("Gave up after retries")
 
 
