@@ -22,3 +22,6 @@ jobs:
       - env:
           TESTS: ${{ inputs.tests || 'power:S02:qwen' }}
         run: python scripts/check_live.py $TESTS
+      - name: Check the results database answers (this also keeps the free database awake)
+        run: |
+          curl -s -m 60 "https://kasauti-gamma.vercel.app/api/runs" | python -c "import json, sys; n = len(json.load(sys.stdin)['runs']); print(n, 'runs'); sys.exit(n < 10)"

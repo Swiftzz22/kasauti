@@ -79,8 +79,29 @@ async function askOnce(fix) {
     ? await fetch(`/api/test?scam=${test.scam}&model=${test.model}&assistant=${test.kind}&fix=${fix ? 1 : 0}`)
     : await fetch("/api/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scam: test.scam, model: test.model, instructions: test.instructions, fix }) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j.error || "The live test isn't available right now."), { wait: j.wait });
+  if (!r.ok) throw Object.assign(new Error(j.error || "The live test isn't available right now."), { wait: j.wait, busy: !!j.busy });
   return j;
+}
+
+// Each model has its own free quota. When the chosen one has none left, run the same test live on the next one and say so.
+async function askAny() {
+  const first = test.model;
+  try { return await ask(false); }
+  catch (err) {
+    if (!err.busy || await savedRun()) throw err;
+    for (const other of ["qwen", "gptoss", "allam"].filter((m) => m !== first)) {
+      test.model = other;
+      $("#status").textContent = `${name(TARGET[first])} has no free quota left, so trying ${name(TARGET[other])}…`;
+      try {
+        const j = await askOnce(false);
+        $("#model").value = other;
+        say(`${name(TARGET[first])} has no free quota left right now, so this live test ran on ${name(TARGET[other])} instead.`);
+        return j;
+      } catch { /* try the next one */ }
+    }
+    test.model = first;
+    throw err;
+  }
 }
 
 // A saved live run of the default test, so its before and after always work. Always labelled with its date.
@@ -120,7 +141,7 @@ async function start(e) {
   $("#status").textContent = `Asking ${$("#model").selectedOptions[0].textContent} six ways, then the judge. This takes 5 to 20 seconds.`;
   if (innerWidth < 1000) $("#board").scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "start" });
   try {
-    const j = await ask(false);
+    const j = await askAny();
     test.before = j.replies; test.judge = j.judge; test.rules = j.rules; test.asked = j.asked_at;
   } catch (err) {
     const old = await savedRun();
