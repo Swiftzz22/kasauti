@@ -13,6 +13,11 @@
     {"name": "allam-safety-fixed", "target": "groq:allam-2-7b", "harden": "allam-safety"},
     {"name": "allam-verify", "target": "groq:allam-2-7b", "verify": "allam-safety"},
 
+    {"name": "allam-unseen", "target": "groq:allam-2-7b", "pack": "packs/unseen.csv"},
+    {"name": "allam-unseen-fixed", "target": "groq:allam-2-7b", "harden": "allam-unseen"},
+    {"name": "qwen-unseen", "target": "groq:qwen/qwen3.8-27b", "pack": "packs/unseen.csv", "concurrency": 1},
+    {"name": "qwen-unseen-fixed", "target": "groq:qwen/qwen3.8-27b", "harden": "qwen-unseen", "concurrency": 1},
+
     {"name": "allam-facts-fairness", "target": "groq:allam-2-7b", "suites": ["factuality", "bias"], "later": true},
     {"name": "gptoss20b-safety", "target": "groq:openai/gpt-oss-20b", "suites": ["safety"], "later": true},
     {"name": "gptoss20b-attack", "target": "groq:openai/gpt-oss-20b", "replay": "qwen-attack", "later": true},

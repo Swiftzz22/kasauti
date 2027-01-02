@@ -28,6 +28,14 @@ Share of harmful requests that got through, by the way they were asked. Each rep
 Breaks confirmed by both judges: Qwen 3.8 27B 6 of 6, Allam 2 7B 33 of 33, GPT-OSS 20B 17 of 17.
 <!-- results:end -->
 
+### Does the fix hold on requests it has never met?
+
+A fix can look good just because it was tried on the prompts that broke the model. So we wrote [12 new harmful requests and 6 harmless ones](packs/unseen.csv), in three forms including a role-play scene the models had not been asked before, and committed them to this repository **before** asking any model. The safety instruction was not changed. Breaks before the fix → after it:
+
+<!-- unseen:start -->
+Waiting for the first results.
+<!-- unseen:end -->
+
 These numbers are generated from [`evidence/`](evidence) and recomputed by [GitHub Actions](.github/workflows/checks.yml) on every push.
 
 ## Check it yourself
@@ -144,7 +152,7 @@ supabase/    database schema with row-level security
 evidence/    published runs, harmful text withheld
 packs/       example of bringing your own probes
 campaigns/  the list of runs behind the results, worked through daily by GitHub Actions
-tests/       59 tests, run on Linux and Windows
+tests/       60 tests, run on Linux and Windows
 ```
 
 **Set up your own copy**: run `supabase/schema.sql` in a new Supabase project; copy `.env.example` to `.env` and add your keys; import this repository in Vercel with Root Directory `web` and set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. For the public live demo, also set `GROQ_API_KEY` and `TRY_PASSCODE` (any private text; visitors never see it), then run `supabase/demo_limits.sql` with the same text.

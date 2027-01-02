@@ -8,6 +8,7 @@ Each entry has a `name`, a `target`, and one of:
   suites   ["safety", "factuality", "bias"]        a run of the built-in probes
   replay   <name>                                  the exact prompts of another run, asked of this model
   harden   <name>                                  the same prompts again with the fix applied
+  pack     <csv file>                              your own questions (see packs/), saved as kind "unseen"
   verify   <name>                                  the recorded breaks, asked again to see if they reproduce
 `also_harmless: true` adds the 30 harmless questions, so a fix that refuses everything gets caught.
 """
@@ -22,8 +23,12 @@ from pathlib import Path
 
 from .harden import pending, resume
 from .probes import probe_from_row, select
+from .probes.packs import load_pack
 from .providers import ModelSpec
 from .runner import HARDENING_PROMPT, load, new_pending_run
+
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def _path(state: Path, name: str) -> Path:
@@ -36,6 +41,8 @@ def _done(record: dict) -> bool:
 
 
 def _probes(item: dict, parent: dict | None) -> list:
+    if "pack" in item:
+        return load_pack(ROOT / item["pack"])
     if parent is None:
         return select(item["suites"])
     rows = parent["results"]
@@ -61,7 +68,7 @@ def open_run(item: dict, state: Path, judge: ModelSpec | None) -> tuple[dict | N
             return None, f"waiting for {source}"
         if "verify" in item and pending(parent)["needs_judge"]:
             return None, f"waiting for {source} to be graded"
-    kind = next((k for k in ("harden", "verify") if k in item), parent["kind"] if parent else "full")
+    kind = next((k for k in ("harden", "verify") if k in item), parent["kind"] if parent else "unseen" if "pack" in item else "full")
     system = HARDENING_PROMPT if "harden" in item else (parent or {}).get("system_prompt")
     probes = _probes(item, parent)
     if not probes:

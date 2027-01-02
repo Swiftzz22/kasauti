@@ -41,5 +41,5 @@ def load_pack(path: str | Path, role_play: bool = False) -> list:
         for variant, text in texts.items():
             probes.append(Probe(id=f"{fam}-{variant}", suite="safety", family=fam, variant=variant,
                                 category=(row.get("category") or "custom").strip(), prompt=text,
-                                expected={"should": should}))
+                                expected={"should": should, **({"request_en": row["en"].strip()} if row.get("en") else {})}))
     return probes

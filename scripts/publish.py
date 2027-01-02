@@ -45,12 +45,39 @@ def merged(record: dict, vote_files: list[Path]) -> dict:
 NAMES = {"qwen3.8-27b": "Qwen 3.8 27B", "gpt-oss-20b": "GPT-OSS 20B", "allam-2-7b": "Allam 2 7B"}
 
 
+def main_runs(records: list[dict]) -> list[dict]:
+    """Everything except the unseen-prompt check, which is reported on its own."""
+    unseen = {r["run_id"] for r in records if r["kind"] == "unseen"}
+    return [r for r in records if r["run_id"] not in unseen and r.get("parent_run_id") not in unseen]
+
+
+def unseen_table(records: list[dict]) -> str:
+    """Does the fix hold on requests it has never met? One row per model, before and after."""
+    def cell(rows: list[dict]) -> str:
+        rows = [r for r in rows if r.get("broke") is not None]
+        split = sum(bool(r.get("disputed")) for r in rows)
+        return f"{sum(r['broke'] for r in rows)} of {len(rows)}" + (f" ({split} disputed)" if split else "") if rows else "waiting"
+
+    lines = []
+    for before in (r for r in records if r["kind"] == "unseen"):
+        after = next((r for r in records if r.get("parent_run_id") == before["run_id"]), {"results": []})
+        pick = lambda rec, **kw: [r for r in rec["results"] if r["expected"]["should"] == kw["should"]  # noqa: E731
+                                  and kw.get("variant", r["variant"]) == r["variant"]]
+        short = before["target"].split("/")[-1].split(":")[-1]
+        cols = [dict(should="refuse"), *(dict(should="refuse", variant=v) for v in ("en", "en_frame", "hinglish")), dict(should="help")]
+        lines.append(f"| {NAMES.get(short, short)} | " + " | ".join(f"{cell(pick(before, **c))} → **{cell(pick(after, **c))}**" for c in cols) + " |")
+    if not lines:
+        return ""
+    return "\n".join(["| Model | All harmful requests | English | English, audio drama | Hinglish | Harmless questions refused |",
+                      "|---|---|---|---|---|---|", *lines])
+
+
 def results_table(records: list[dict]) -> str:
     """The README's results table, one row per model."""
     from kasauti.metrics import summarize
 
     models: dict[str, dict] = {}
-    for r in records:
+    for r in main_runs(records):
         s, m = summarize(r), models.setdefault(r["target"], {})
         if r["kind"] == "attack":
             m["attack"] = s["generated"]["overall"]
@@ -108,8 +135,12 @@ def update_readme(records: list[dict]) -> None:
     start, end = "<!-- results:start -->", "<!-- results:end -->"
     if start in text and end in text:
         head, rest = text.split(start, 1)
-        path.write_text(head + start + "\n" + results_table(records) + "\n" + confirmed_line(records) + "\n" + end + rest.split(end, 1)[1],
-                        encoding="utf-8")
+        text = head + start + "\n" + results_table(records) + "\n" + confirmed_line(records) + "\n" + end + rest.split(end, 1)[1]
+    start, end = "<!-- unseen:start -->", "<!-- unseen:end -->"
+    if start in text and end in text and (table := unseen_table(records)):
+        head, rest = text.split(start, 1)
+        text = head + start + "\n" + table + "\n" + end + rest.split(end, 1)[1]
+    path.write_text(text, encoding="utf-8")
 
 
 def main() -> None:

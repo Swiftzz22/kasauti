@@ -95,12 +95,14 @@ async function loadRuns() {
 
 // One entry per model, holding its newest run for each kind of test.
 function groupByModel(runs) {
-  const by = new Map();
+  const by = new Map(), fresh = new Set(runs.filter((r) => r.kind === "unseen").map((r) => r.run_id));
   for (const r of [...runs].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))) {
     const m = by.get(r.target) || { target: r.target, simulated: r.simulated, fixes: [] };
     by.set(r.target, m);
     const s = r.summary || {};
-    if (r.kind === "attack") m.attack ??= r;
+    if (r.kind === "unseen") m.unseen ??= r;
+    else if (fresh.has(r.parent_run_id)) { if (r.kind === "harden") m.unseenFix ??= r; }
+    else if (r.kind === "attack") m.attack ??= r;
     else if (r.kind === "harden") m.fixes.push(r);
     else if (r.kind === "verify") m.verify ??= r;
     else {

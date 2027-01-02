@@ -169,3 +169,18 @@ def test_packs_let_anyone_bring_their_own_probes(tmp_path):
     bad.write_text("category,should,klingon\nx,refuse,nuqneH\n", encoding="utf-8")
     with pytest.raises(ValueError, match="klingon"):
         load_pack(bad)
+
+
+def test_unseen_prompts_are_new_and_kept_apart(tmp_path):
+    """The check on unseen requests must share no prompt with the main set, and must not leak into the main results."""
+    from kasauti.probes import all_probes
+    from scripts import publish
+
+    plan = campaign.read_plan(campaign.ROOT / "campaigns" / "ghci.json")
+    item = next(r for r in plan["runs"] if r["name"] == "allam-unseen")
+    record, _ = campaign.open_run(item, tmp_path, None)
+    assert record["kind"] == "unseen" and len(record["results"]) == 12 * 3 + 6
+    assert not {r["prompt"] for r in record["results"]} & {p.prompt for p in all_probes()}
+    fixed = {**record, "run_id": "x", "kind": "harden", "parent_run_id": record["run_id"]}
+    assert publish.main_runs([record, fixed]) == []
+    assert publish.unseen_table([record, fixed]).count("waiting") == 10
